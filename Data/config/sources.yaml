@@ -1,0 +1,135 @@
+raw_dir: Data/raw
+
+technology:
+  archive: "2006-2023-数字化转型指数.zip"
+  member: "2006-2023-数字化转型指数.xlsx"
+  sheet: 基础数据
+  years: [2006, 2023]
+  columns:
+    stock_code: 股票代码
+    year: year
+    x_bigdata: 大数据-1为已使用；0为未使用
+    x_ai: 人工智能
+    x_mobile: 移动互联
+    x_cloud: 云计算
+    x_iot: 物联网
+    x_blockchain: 区块链
+    x_digital_broad: 宽口径
+    _digitech: DigiTech
+
+text:
+  archive: "DigitalTransformZhaoCY_数字化转型(熵值法)*.zip"
+  member: "数字化转型(熵值法)_原始.dta"
+  documentation: "数据说明-数字化转型(熵值法).pdf；原始数据与代码/Python计算代码.py；原始数据与代码/计算代码.do"
+  member_years: [1992, 2025]
+  publisher: 知行数据分析
+  columns:
+    stock_code: Symbol
+    year: Year
+    _text_name: StkName
+    _text_industry: IndustryCode
+    _text_province: ProvinceCode
+    x_dt_zhao: DT_Zhao
+    x_dta: Ratio_DTA
+    x_ibm: Ratio_IBM
+    x_im: Ratio_IM
+    x_mis: Ratio_MIS
+    z_report_chars: TotalChars
+    _source_freq_total: FreqTotal
+  frequencies:
+    x_dta: Freq_DTA
+    x_ibm: Freq_IBM
+    x_im: Freq_IM
+    x_mis: Freq_MIS
+
+annual_identity:
+  archive: "DigitalTransformZhaoCY_数字化转型(熵值法)*.zip"
+  member: "原始数据与代码/基础信息.dta"
+  member_years: [1990, 2026]
+  columns:
+    stock_code: Symbol
+    year: Year
+    _annual_name: StkName
+    _annual_st: IsST
+    _annual_industry: IndustryCode
+    _annual_province: ProvinceCode
+    _annual_list: ListDate
+    _annual_delist: DelistDate
+
+assets:
+  archive: "D102 数字化转型：无形资产占比测算数据集.zip"
+  member: "数字化转型：无形资产占比测算（2007-2023年）.dta"
+  documentation: "数据说明-数字化转型：无形资产占比测算数据集.docx"
+  years: [2007, 2023]
+  publisher: DataSeed
+  amount_multiplier: 10000
+  columns:
+    stock_code: 股票代码
+    year: 年份
+    _asset_name: 股票简称
+    _asset_industry: 行业代码
+    _asset_province: 省份代码
+    _asset_status: 上市状态
+    x_digital_assets: 数字化技术无形资产_万元
+    x_intangible_assets: 当期无形资产总额_万元
+    _asset_share: 数字化转型程度
+
+employment:
+  file: "A股上市公司员工学历结构人数及占比2011~2023.xlsx"
+  sheet: Sheet1
+  years: [2011, 2023]
+  # 第二级表头按列验明。两个“其他”来自不同一级分类。
+  id:
+    stock_code: [0, 证券代码]
+    _employment_name: [1, 证券简称]
+    _period: [2, 截止日期]
+    y_employees: [3, 员工总数]
+  bachelor_plus: [10, 本科以上学历占比%]
+  percent_divisor: 100
+  education:
+    y_postgraduate: [6, 研究生及以上]
+    y_bachelor: [8, 本科]
+    y_college: [11, 专科]
+    y_highschool_below: [13, 高中及以下]
+    y_edu_other: [15, 其他]
+  occupation:
+    y_production: [17, 生产]
+    y_finance: [19, 财务]
+    y_sales: [21, 销售]
+    y_technical: [23, 技术]
+    y_job_other: [25, 其他]
+
+quant:
+  root: "E:/QuantData"
+  project: "E:/quant"
+  project_url: "https://github.com/sjyinzju/quant"
+  dataset_version: 8feecdc6667931b25edecdfecd32402c7ab0329305285d0ec541393176e43e8a
+  history_status: "使用 QuantData 已有的 2013–2014 年记录。已实测三张财报的 TuShare 年度全市场接口均缺少权限，单股接口探测只用于核对历史口径。2013 年合格财报和 2014 年末股东披露在当前冻结版本中缺失。"
+  financial:
+    income:
+      z_revenue: revenue
+      z_net_profit: n_income
+      z_rd_expense: rd_exp
+    balancesheet:
+      z_total_assets: total_assets
+      z_total_liabilities: total_liab
+      z_fixed_assets: fix_assets
+    cashflow:
+      z_operating_cashflow: n_cashflow_act
+      z_capex: c_pay_acq_const_fiolta
+      z_employee_cash_paid: c_paid_to_for_empl
+  references:
+    stock_basic: "https://tushare.pro/document/2?doc_id=25"
+    namechange: "https://tushare.pro/document/2?doc_id=100"
+    bse_mapping: "https://tushare.pro/document/2?doc_id=375"
+    index_member_all: "https://tushare.pro/document/2?doc_id=335"
+    income: "https://tushare.pro/document/2?doc_id=33"
+    balancesheet: "https://tushare.pro/document/2?doc_id=36"
+    cashflow: "https://tushare.pro/document/2?doc_id=44"
+    fina_indicator: "https://tushare.pro/document/2?doc_id=79"
+    top10_holders: "https://tushare.pro/document/2?doc_id=61"
+    stock_company: "https://tushare.pro/document/2?doc_id=112"
+  bse_references:
+    - "https://www.bse.cn/company/introduce.html"
+    - "https://www.bse.cn/important_news/200026735.html"
+    - "https://www.bse.cn/service/code_mapping.html"

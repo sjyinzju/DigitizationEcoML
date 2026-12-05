@@ -1,0 +1,23 @@
+# 本机数据与凭据
+/Data/raw/
+/Data/processed/
+/Data/auxiliary/
+/Data/final/*
+!/Data/final/data_dictionary.csv
+/Data/.panel-*
+/.panel-work/
+*.parquet
+*.duckdb
+*.duckdb.wal
+*.dta
+*.xlsx
+*.zip
+.env
+.env.*
+
+# Python
+.venv/
+.pytest_cache/
+__pycache__/
+*.egg-info/
+*.py[cod]

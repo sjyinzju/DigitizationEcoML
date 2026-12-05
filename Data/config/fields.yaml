@@ -1,0 +1,112 @@
+ID:
+  stock_code: {meaning: 六位历史股票代码, source: "TuShare stock_basic.ts_code、bse_mapping.o_code/n_code、原始证券代码", type: string, unit: 代码, formula: "对照交易所身份，北交所使用研究期历史代码，保留前导零", missing: 主键必有, usage: 证券链接与公司固定效应, role: 核心}
+  year: {meaning: 财务年度, source: "就业.截止日期、数字化.Year/年份/year、财报.end_date", type: int16, unit: 年, formula: 取年末报告期对应年度, missing: 主键必有, usage: 年度固定效应与时序切分, role: 核心}
+  company_name: {meaning: 年末生效证券简称, source: "TuShare namechange.name/start_date/end_date；赵数据基础信息.StkName；赵文本.StkName；D102.股票简称", type: string, unit: 文本, formula: 优先有效历史简称区间后按年度来源补充, missing: 年末简称未核实, usage: 索引核对, role: 核心}
+  list_date: {meaning: 交易所正式上市日期, source: "TuShare stock_basic.list_date；北交所开市日期", type: date32, unit: 日期, formula: 北交所精选层平移企业以上市日期与开市日中的较晚日期为准, missing: 正式样本必有, usage: 样本资格与上市年限, role: 核心}
+  delist_date: {meaning: 退市生效日期, source: "TuShare stock_basic.delist_date", type: date32, unit: 日期, formula: 直接读取证券主表, missing: 快照尚无已登记退市日期, usage: 样本资格核对，包含事后信息, role: 核心}
+  is_st: {meaning: 年末证券简称显示 ST 或 PT, source: "历史简称；赵数据基础信息.IsST；D102.上市状态", type: bool, unit: 标记, formula: 从年末历史简称识别 ST/PT，简称缺失时使用明确年度标记, missing: 年末状态未识别, usage: 样本限制与稳健性检验, role: 核心}
+  is_financial: {meaning: 年末属于金融业, source: "z_industry；TuShare index_member_all.l1_name/in_date/out_date", type: bool, unit: 标记, formula: 中上协行业为 J 或在有效申万一级行业中为银行或非银金融, missing: 两套年度行业均未识别, usage: 行业样本限制与稳健性检验, role: 核心}
+
+X:
+  x_bigdata: {meaning: 大数据技术采用标记, source: "技术采用.大数据-1为已使用；0为未使用", type: int8, unit: 二值, formula: 核验原表 0/1, missing: 该口径未覆盖或编码无效, usage: 按技术分析，源表编码, role: 核心}
+  x_ai: {meaning: 人工智能技术采用标记, source: 技术采用.人工智能, type: int8, unit: 二值, formula: 核验原表 0/1, missing: 该口径未覆盖或编码无效, usage: 按技术分析，源表编码, role: 核心}
+  x_mobile: {meaning: 移动互联技术采用标记, source: 技术采用.移动互联, type: int8, unit: 二值, formula: 核验原表 0/1, missing: 该口径未覆盖或编码无效, usage: 按技术分析，源表编码, role: 核心}
+  x_cloud: {meaning: 云计算技术采用标记, source: 技术采用.云计算, type: int8, unit: 二值, formula: 核验原表 0/1, missing: 该口径未覆盖或编码无效, usage: 按技术分析，源表编码, role: 核心}
+  x_iot: {meaning: 物联网技术采用标记, source: 技术采用.物联网, type: int8, unit: 二值, formula: 核验原表 0/1, missing: 该口径未覆盖或编码无效, usage: 按技术分析，源表编码, role: 核心}
+  x_blockchain: {meaning: 区块链技术采用标记, source: 技术采用.区块链, type: int8, unit: 二值, formula: 核验原表 0/1, missing: 该口径未覆盖或编码无效, usage: 按技术分析，源表编码, role: 核心}
+  x_digital_broad: {meaning: 源表宽口径数字化标记, source: 技术采用.宽口径, type: int8, unit: 二值, formula: 核验原表 0/1, missing: 该口径未覆盖或编码无效, usage: 替代数字化度量，沿用供应方宽口径, role: 核心}
+  x_tech_breadth: {meaning: 六类数字技术采用广度, source: 技术采用.六类技术标记, type: int8, unit: 类, formula: 六项 0/1 相加，取值 0—6, missing: 任一标记缺失, usage: 技术口径主解释变量, role: 核心}
+  x_dt_zhao: {meaning: 赵宸宇熵值法数字化综合指数, source: 赵文本.DT_Zhao, type: float64, unit: 指数, formula: 直接保留源表未缩尾的年度加权指数，包内方法逐年极差标准化及熵值加权, missing: 有效报告或源指数缺失, usage: 同期替代口径与稳健性, role: 核心}
+  x_dta: {meaning: 数字技术应用词频占比, source: "赵文本.Ratio_DTA/Freq_DTA/TotalChars", type: float64, unit: 比例, formula: 已标准化的原值，核对 Freq_DTA / TotalChars, missing: 可用分项或有效报告缺失, usage: 文本分维度分析, role: 核心}
+  x_ibm: {meaning: 互联网商业模式词频占比, source: "赵文本.Ratio_IBM/Freq_IBM/TotalChars", type: float64, unit: 比例, formula: 已标准化的原值，核对 Freq_IBM / TotalChars, missing: 可用分项或有效报告缺失, usage: 文本分维度分析, role: 核心}
+  x_im: {meaning: 智能制造词频占比, source: "赵文本.Ratio_IM/Freq_IM/TotalChars", type: float64, unit: 比例, formula: 已标准化的原值，核对 Freq_IM / TotalChars, missing: 可用分项或有效报告缺失, usage: 文本分维度分析, role: 核心}
+  x_mis: {meaning: 现代信息系统词频占比, source: "赵文本.Ratio_MIS/Freq_MIS/TotalChars", type: float64, unit: 比例, formula: 已标准化的原值，核对 Freq_MIS / TotalChars, missing: 可用分项或有效报告缺失, usage: 文本分维度分析, role: 核心}
+  x_text_intensity: {meaning: 数字化文本提及总强度, source: "赵文本.Ratio_DTA/Ratio_IBM/Ratio_IM/Ratio_MIS", type: float64, unit: 比例, formula: 四项已标准化词频占比之和, missing: 任一维度缺失, usage: 文本口径主解释变量与跨年变化, role: 核心}
+  x_text_diversity: {meaning: 数字化词频分布多样性, source: "赵文本.Ratio_DTA/Ratio_IBM/Ratio_IM/Ratio_MIS", type: float64, unit: 指数, formula: "-sum(p ln(p))/ln(4)，p 为维度占四项合计的比例，零项贡献为零", missing: 强度缺失或为零, usage: 文本结构分析, role: 扩展}
+  x_digital_assets: {meaning: 数字化技术无形资产期末金额, source: D102.数字化技术无形资产_万元, type: float64, unit: 元, formula: 原金额乘 10000，保留非负余额, missing: 金额未覆盖或无效, usage: 数字化资产投入规模, role: 核心}
+  x_intangible_assets: {meaning: 同口径无形资产期末总额, source: D102.当期无形资产总额_万元, type: float64, unit: 元, formula: 原金额乘 10000，保留非负余额, missing: 金额未覆盖或无效, usage: 数字化资产份额分母, role: 核心}
+  x_digital_asset_share: {meaning: 数字化无形资产份额, source: "D102.数字化技术无形资产_万元/当期无形资产总额_万元/数字化转型程度", type: float64, unit: 比例, formula: x_digital_assets / x_intangible_assets，范围 0—1, missing: 分母非正、缺失或金额不相容, usage: 数字资产口径主解释变量, role: 核心}
+  x_digital_asset_intensity: {meaning: 数字化无形资产占总资产比例, source: "D102.数字化技术无形资产_万元；TuShare balancesheet.total_assets", type: float64, unit: 比例, formula: x_digital_assets / z_total_assets，范围 0—1, missing: 分母非正、缺失或跨源金额不相容, usage: 数字资产投入稳健性, role: 扩展}
+  x_industry_percentile: {meaning: 同业同年文本数字化强度百分位, source: "赵文本.IndustryCode/Ratio_DTA/Ratio_IBM/Ratio_IM/Ratio_MIS", type: float64, unit: 比例, formula: "(并列平均名次-1)/(行业年有效文本样本数-1)，升序", missing: 行业或文本缺失或组内仅一家公司, usage: 行业相对地位, role: 扩展}
+  x_text_intensity_lag1: {meaning: 上一年数字化文本强度, source: x_text_intensity, type: float64, unit: 比例, formula: 取真实上一财年值, missing: 相邻历史未覆盖, usage: 滞后解释变量, role: 动态}
+  x_text_intensity_change: {meaning: 数字化文本强度年度变化, source: x_text_intensity, type: float64, unit: 小数差, formula: 当年减相邻上年, missing: 任一年缺失, usage: 数字化变化与就业变化, role: 动态}
+  x_tech_breadth_lag1: {meaning: 上一年数字技术采用广度, source: x_tech_breadth, type: int8, unit: 类, formula: 取真实上一财年值, missing: 相邻历史未覆盖, usage: 滞后解释变量, role: 动态}
+  x_tech_breadth_change: {meaning: 数字技术采用广度年度变化, source: x_tech_breadth, type: int8, unit: 类, formula: 当年减相邻上年, missing: 任一年缺失, usage: 数字化变化与就业变化, role: 动态}
+  x_digital_asset_share_lag1: {meaning: 上一年数字化资产份额, source: x_digital_asset_share, type: float64, unit: 比例, formula: 取真实上一财年值, missing: 相邻历史未覆盖, usage: 滞后解释变量, role: 动态}
+  x_digital_asset_share_change: {meaning: 数字化资产份额年度变化, source: x_digital_asset_share, type: float64, unit: 小数差, formula: 当年减相邻上年, missing: 任一年缺失, usage: 数字化变化与就业变化, role: 动态}
+  x_ai_new_adoption: {meaning: AI 从未采用变为采用, source: x_ai, type: int8, unit: 二值, formula: 相邻年度 0 到 1 记 1，其余有效转换记 0, missing: 任一相邻年度缺失, usage: 技术变更与动态分析, role: 动态}
+
+Y:
+  y_employees: {meaning: 年末员工总人数, source: 就业.员工总数, type: int64, unit: 人, formula: 有效正整数, missing: 员工总数缺失或无效, usage: 就业规模结果及份额分母, role: 核心}
+  y_postgraduate: {meaning: 研究生及以上人数, source: 就业.学历/研究生及以上, type: int64, unit: 人, formula: 使用核验后的原人数, missing: 未披露或原值冲突, usage: 学历绝对量, role: 核心}
+  y_bachelor: {meaning: 本科人数, source: 就业.学历/本科, type: int64, unit: 人, formula: 使用核验后的原人数, missing: 未披露或原值冲突, usage: 学历绝对量, role: 核心}
+  y_college: {meaning: 专科人数, source: 就业.学历/专科, type: int64, unit: 人, formula: 使用核验后的原人数, missing: 未披露或原值冲突, usage: 学历绝对量, role: 核心}
+  y_highschool_below: {meaning: 高中及以下人数, source: 就业.学历/高中及以下, type: int64, unit: 人, formula: 使用核验后的原人数, missing: 未披露或原值冲突, usage: 学历绝对量, role: 核心}
+  y_edu_other: {meaning: 其他学历人数, source: 就业.学历/其他, type: int64, unit: 人, formula: 使用核验后的原人数, missing: 未披露、原值冲突或不相容的剩余类别, usage: 学历绝对量, role: 核心}
+  y_postgraduate_share: {meaning: 研究生及以上员工占比, source: "就业.学历/研究生及以上及其占比、员工总数", type: float64, unit: 比例, formula: y_postgraduate / y_employees，或有证据的同项原始比例, missing: 缺少可信分子或分母, usage: 学历结构结果, role: 核心}
+  y_bachelor_share: {meaning: 本科员工占比, source: "就业.学历/本科及其占比、员工总数", type: float64, unit: 比例, formula: y_bachelor / y_employees，或有证据的同项原始比例, missing: 缺少可信分子或分母, usage: 学历结构结果, role: 核心}
+  y_college_share: {meaning: 专科员工占比, source: "就业.学历/专科及其占比、员工总数", type: float64, unit: 比例, formula: y_college / y_employees，或有证据的同项原始比例, missing: 缺少可信分子或分母, usage: 学历结构结果, role: 核心}
+  y_highschool_below_share: {meaning: 高中及以下员工占比, source: "就业.学历/高中及以下及其占比、员工总数", type: float64, unit: 比例, formula: y_highschool_below / y_employees，或有证据的同项原始比例, missing: 缺少可信分子或分母, usage: 学历结构结果, role: 核心}
+  y_edu_other_share: {meaning: 其他学历员工占比, source: "就业.学历/其他及其占比、员工总数", type: float64, unit: 比例, formula: y_edu_other / y_employees，或有证据的同项原始比例, missing: 缺少可信分子或分母, usage: 学历结构结果, role: 核心}
+  y_bachelor_plus_share: {meaning: 本科及以上员工占比, source: "就业.本科、研究生及以上、员工总数、本科以上学历占比%", type: float64, unit: 比例, formula: "两类有效份额之和；人数部分空白时仅保留可由组内人数闭合核实的原比例", missing: 缺少可核实的本科及以上覆盖, usage: 学历结构主要结果, role: 核心}
+  y_production: {meaning: 生产人员人数, source: 就业.职能/生产, type: int64, unit: 人, formula: 使用核验后的原人数, missing: 未披露或原值冲突, usage: 岗位绝对量, role: 核心}
+  y_finance: {meaning: 财务人员人数, source: 就业.职能/财务, type: int64, unit: 人, formula: 使用核验后的原人数, missing: 未披露或原值冲突, usage: 岗位绝对量, role: 核心}
+  y_sales: {meaning: 销售人员人数, source: 就业.职能/销售, type: int64, unit: 人, formula: 使用核验后的原人数, missing: 未披露或原值冲突, usage: 岗位绝对量, role: 核心}
+  y_technical: {meaning: 技术人员人数, source: 就业.职能/技术, type: int64, unit: 人, formula: 使用核验后的原人数, missing: 未披露或原值冲突, usage: 岗位绝对量, role: 核心}
+  y_job_other: {meaning: 其他岗位人员人数, source: 就业.职能/其他, type: int64, unit: 人, formula: 使用核验后的原人数, missing: 未披露、原值冲突或不相容的剩余类别, usage: 岗位绝对量, role: 核心}
+  y_production_share: {meaning: 生产人员占比, source: "就业.职能/生产及其占比、员工总数", type: float64, unit: 比例, formula: y_production / y_employees，或有证据的同项原始比例, missing: 缺少可信分子或分母, usage: 岗位结构主要结果, role: 核心}
+  y_finance_share: {meaning: 财务人员占比, source: "就业.职能/财务及其占比、员工总数", type: float64, unit: 比例, formula: y_finance / y_employees，或有证据的同项原始比例, missing: 缺少可信分子或分母, usage: 岗位结构结果, role: 核心}
+  y_sales_share: {meaning: 销售人员占比, source: "就业.职能/销售及其占比、员工总数", type: float64, unit: 比例, formula: y_sales / y_employees，或有证据的同项原始比例, missing: 缺少可信分子或分母, usage: 岗位结构结果, role: 核心}
+  y_technical_share: {meaning: 技术人员占比, source: "就业.职能/技术及其占比、员工总数", type: float64, unit: 比例, formula: y_technical / y_employees，或有证据的同项原始比例, missing: 缺少可信分子或分母, usage: 岗位结构主要结果, role: 核心}
+  y_job_other_share: {meaning: 其他岗位人员占比, source: "就业.职能/其他及其占比、员工总数", type: float64, unit: 比例, formula: y_job_other / y_employees，或有证据的同项原始比例, missing: 缺少可信分子或分母, usage: 岗位结构结果, role: 核心}
+  y_employees_growth: {meaning: 员工总人数同比增长率, source: y_employees, type: float64, unit: 增长率, formula: 当年 / 相邻上年 - 1, missing: 任一年缺失或上年人数非正, usage: 就业规模变化结果, role: 动态}
+  y_bachelor_plus_share_change: {meaning: 本科及以上占比年度变化, source: y_bachelor_plus_share, type: float64, unit: 小数差, formula: 当年减相邻上年, missing: 任一年缺失, usage: 学历结构变化结果, role: 动态}
+  y_technical_share_change: {meaning: 技术人员占比年度变化, source: y_technical_share, type: float64, unit: 小数差, formula: 当年减相邻上年, missing: 任一年缺失, usage: 岗位结构变化结果, role: 动态}
+  y_production_share_change: {meaning: 生产人员占比年度变化, source: y_production_share, type: float64, unit: 小数差, formula: 当年减相邻上年, missing: 任一年缺失, usage: 岗位结构变化结果, role: 动态}
+  y_technical_growth: {meaning: 技术人员人数同比增长率, source: y_technical, type: float64, unit: 增长率, formula: 当年 / 相邻上年 - 1, missing: 任一年缺失或上年人数非正, usage: 技术岗位需求变化, role: 动态}
+  y_employees_lag1: {meaning: 上一年员工总人数, source: y_employees, type: int64, unit: 人, formula: 取真实上一财年值, missing: 相邻历史未覆盖, usage: 历史结果与预定协变量, role: 动态}
+  y_bachelor_plus_share_lag1: {meaning: 上一年本科及以上员工占比, source: y_bachelor_plus_share, type: float64, unit: 比例, formula: 取真实上一财年值, missing: 相邻历史未覆盖, usage: 历史结果与预定协变量, role: 动态}
+  y_technical_share_lag1: {meaning: 上一年技术人员占比, source: y_technical_share, type: float64, unit: 比例, formula: 取真实上一财年值, missing: 相邻历史未覆盖, usage: 历史结果与预定协变量, role: 动态}
+
+Z:
+  z_size: {meaning: 企业资产规模, source: TuShare balancesheet.total_assets, type: float64, unit: 对数元, formula: ln(z_total_assets), missing: 总资产缺失或非正, usage: 核心控制, role: 核心}
+  z_roa: {meaning: 年度总资产净利率, source: "TuShare income.n_income、balancesheet.total_assets", type: float64, unit: 财务比率, formula: 净利润 / 当年与可用上年年末总资产的算术平均, missing: 利润或相邻两期有效资产缺失, usage: 核心控制, role: 核心}
+  z_leverage: {meaning: 资产负债率, source: "TuShare balancesheet.total_liab/total_assets", type: float64, unit: 财务比率, formula: z_total_liabilities / z_total_assets, missing: 缺少有效金额或正分母, usage: 核心控制，负净资产时可大于一, role: 核心}
+  z_growth: {meaning: 营业收入同比增长率, source: TuShare income.revenue, type: float64, unit: 增长率, formula: 当年营业收入 / 同一企业相邻上年正营业收入 - 1, missing: 任一收入缺失或上年营收非正, usage: 核心控制, role: 核心}
+  z_capital_intensity: {meaning: 固定资产占总资产比例, source: "TuShare balancesheet.fix_assets/total_assets", type: float64, unit: 比例, formula: z_fixed_assets / z_total_assets, missing: 金额缺失、无效或分母非正, usage: 核心控制, role: 核心}
+  z_cashflow_ratio: {meaning: 经营现金流占总资产比例, source: "TuShare cashflow.n_cashflow_act；balancesheet.total_assets", type: float64, unit: 财务比率, formula: z_operating_cashflow / z_total_assets, missing: 现金流或有效总资产缺失, usage: 核心控制, role: 核心}
+  z_listing_age: {meaning: 企业上市年限, source: list_date, type: float64, unit: 对数年, formula: ln(1 + 财年 - 上市年份)，按财年末已满整年, missing: 上市日期缺失, usage: 核心控制, role: 核心}
+  z_top1_share: {meaning: 第一大股东占总股本比例, source: "TuShare top10_holders.end_date/ann_date/hold_amount/hold_ratio", type: float64, unit: 比例, formula: 选定同年度同公告同批次列表后，最大持股量记录的总股本百分比除以一百, missing: 年度披露、最大持股量对应份额缺失或同版冲突, usage: 核心控制与治理分析, role: 核心}
+  z_industry: {meaning: 历史年度行业代码, source: "赵数据基础信息.IndustryCode；赵文本.IndustryCode；D102.行业代码", type: string, unit: 中上协行业代码, formula: 优先赵年度口径，按历史年度补充同码制数据, missing: 缺少同码制年度行业, usage: 行业控制、固定效应与异质性, role: 核心}
+  z_province: {meaning: 历史年度公司注册省份代码, source: "赵数据基础信息.ProvinceCode；赵文本.ProvinceCode；D102.省份代码", type: string, unit: 六位行政区划代码, formula: 按财年取有效省级六位代码, missing: 缺少年度省份记录, usage: 地区控制与异质性, role: 核心}
+  z_total_assets: {meaning: 合并资产负债表期末总资产, source: TuShare balancesheet.total_assets, type: float64, unit: 元, formula: 选定年报版本的正余额, missing: 无可用合并年报或金额非正, usage: 企业规模与资产分母, role: 核心}
+  z_revenue: {meaning: 合并利润表营业收入, source: TuShare income.revenue, type: float64, unit: 元, formula: 选定年度合并利润表的营业收入, missing: 无可用合并年报或该项缺失, usage: 企业成长性与机制分母, role: 核心}
+  z_net_profit: {meaning: 合并利润表净利润, source: TuShare income.n_income, type: float64, unit: 元, formula: 选定年度合并利润表的净利润含少数股东损益, missing: 无可用合并年报或该项缺失, usage: 盈利能力分子, role: 核心}
+  z_total_liabilities: {meaning: 合并资产负债表期末总负债, source: TuShare balancesheet.total_liab, type: float64, unit: 元, formula: 选定合并年报的非负余额, missing: 无可用合并年报或金额无效, usage: 财务结构分子, role: 核心}
+  z_fixed_assets: {meaning: 合并资产负债表期末固定资产, source: TuShare balancesheet.fix_assets, type: float64, unit: 元, formula: 年报固定资产余额，非负且与总资产相容, missing: 无可用合并年报、未列报或金额无效, usage: 资本密集度分子, role: 核心}
+  z_operating_cashflow: {meaning: 合并经营活动现金流量净额, source: TuShare cashflow.n_cashflow_act, type: float64, unit: 元, formula: 选定年度合并现金流量表的净额, missing: 无可用合并年报或该项缺失, usage: 经营现金流控制变量分子, role: 核心}
+  z_rd_expense: {meaning: 年度研发费用, source: TuShare income.rd_exp, type: float64, unit: 元, formula: 选定年度合并利润表的非负原值, missing: 未列报、数据源未覆盖或金额无效, usage: 潜在中介，机制分析, role: 扩展}
+  z_capex: {meaning: 购建固定资产无形资产和其他长期资产的现金支出, source: TuShare cashflow.c_pay_acq_const_fiolta, type: float64, unit: 元, formula: 选定合并现金流量表的非负原值, missing: 无可用合并年报、未列报或金额无效, usage: 潜在中介，机制分析, role: 扩展}
+  z_employee_cash_paid: {meaning: 支付给职工以及为职工支付的现金, source: TuShare cashflow.c_paid_to_for_empl, type: float64, unit: 元, formula: 选定合并现金流量表的非负原值, missing: 无可用合并年报、未列报或金额无效, usage: 潜在中介，现金口径机制分析, role: 扩展}
+  z_rd_intensity: {meaning: 研发费用占营业收入比例, source: "TuShare income.rd_exp/revenue", type: float64, unit: 财务比率, formula: z_rd_expense / z_revenue, missing: 缺少有效金额或正分母, usage: 潜在中介，机制分析, role: 扩展}
+  z_capex_ratio: {meaning: 资本性现金支出占总资产比例, source: "TuShare cashflow.c_pay_acq_const_fiolta；balancesheet.total_assets", type: float64, unit: 财务比率, formula: z_capex / z_total_assets, missing: 缺少有效金额或正分母, usage: 潜在中介，机制分析, role: 扩展}
+  z_labor_cost_ratio: {meaning: 职工现金支出占营业收入比例, source: "TuShare cashflow.c_paid_to_for_empl；income.revenue", type: float64, unit: 财务比率, formula: z_employee_cash_paid / z_revenue, missing: 缺少有效金额或正分母, usage: 潜在中介，机制分析, role: 扩展}
+  z_labor_cost_per_employee: {meaning: 职工人均年度现金支出, source: "TuShare cashflow.c_paid_to_for_empl；就业.员工总数", type: float64, unit: 元每人, formula: z_employee_cash_paid / 当年与相邻上年员工人数算术平均, missing: 职工现金支出或相邻两期员工数缺失, usage: 潜在中介，含当期就业结果成分, role: 扩展}
+  z_capital_per_employee: {meaning: 固定资产人均占用, source: "TuShare balancesheet.fix_assets；就业.员工总数", type: float64, unit: 元每人, formula: z_fixed_assets / y_employees, missing: 固定资产或有效员工总数缺失, usage: 机制分析，含当期就业结果成分, role: 扩展}
+  z_report_chars: {meaning: 年报全篇中文字符数, source: 赵文本.TotalChars, type: int64, unit: 字, formula: 源表全篇 CJK 字符总数，通过最短年报阈值, missing: 缺少有效年报文本, usage: 文本长度敏感性分析, role: 扩展}
+  z_size_lag1: {meaning: 上一年企业资产规模, source: z_size, type: float64, unit: 对数元, formula: 取真实上一财年值, missing: 相邻历史未覆盖, usage: 滞后核心控制, role: 动态}
+  z_roa_lag1: {meaning: 上一年总资产净利率, source: z_roa, type: float64, unit: 财务比率, formula: 取真实上一财年值，使用上两期资产, missing: 相邻历史或对应期初资产缺失, usage: 滞后核心控制, role: 动态}
+  z_leverage_lag1: {meaning: 上一年资产负债率, source: z_leverage, type: float64, unit: 财务比率, formula: 取真实上一财年值, missing: 相邻历史未覆盖, usage: 滞后核心控制, role: 动态}
+  z_growth_lag1: {meaning: 上一年营业收入增长率, source: z_growth, type: float64, unit: 增长率, formula: 取真实上一财年值，使用上两期收入, missing: 相邻历史或对应期初营业收入缺失, usage: 滞后核心控制, role: 动态}
+  z_capital_intensity_lag1: {meaning: 上一年资本密集度, source: z_capital_intensity, type: float64, unit: 比例, formula: 取真实上一财年值, missing: 相邻历史未覆盖, usage: 滞后核心控制, role: 动态}
+  z_cashflow_ratio_lag1: {meaning: 上一年经营现金流资产比, source: z_cashflow_ratio, type: float64, unit: 财务比率, formula: 取真实上一财年值, missing: 相邻历史未覆盖, usage: 滞后核心控制, role: 动态}
+  z_top1_share_lag1: {meaning: 上一年第一大股东持股比例, source: z_top1_share, type: float64, unit: 比例, formula: 取真实上一财年值, missing: 相邻历史未覆盖, usage: 滞后核心控制, role: 动态}
+  z_rd_intensity_lag1: {meaning: 上一年研发强度, source: z_rd_intensity, type: float64, unit: 财务比率, formula: 取真实上一财年值, missing: 相邻历史未覆盖, usage: 机制时序或基准前协变量, role: 动态}
+  z_capex_ratio_lag1: {meaning: 上一年资本性现金支出资产比, source: z_capex_ratio, type: float64, unit: 财务比率, formula: 取真实上一财年值, missing: 相邻历史未覆盖, usage: 机制时序或基准前协变量, role: 动态}
+  z_labor_cost_ratio_lag1: {meaning: 上一年职工现金支出营收比, source: z_labor_cost_ratio, type: float64, unit: 财务比率, formula: 取真实上一财年值, missing: 相邻历史未覆盖, usage: 机制时序或基准前协变量, role: 动态}
+
+Quality:
+  q_education: {meaning: 学历结构质量状态, source: 就业.学历人数及原比例、员工总数, type: string, unit: 状态, formula: 按人数性质、人口合计、原比例差异及修复结果分类, missing: 无可靠分项记 unavailable, usage: 学历有效样本及稳健性, role: 核心}
+  q_occupation: {meaning: 岗位结构质量状态, source: 就业.岗位人数及原比例、员工总数, type: string, unit: 状态, formula: 按人数性质、人口合计、原比例差异及修复结果分类, missing: 无可靠分项记 unavailable, usage: 岗位有效样本及稳健性, role: 核心}
+  q_digital_asset: {meaning: 数字化无形资产质量状态, source: "D102.原金额及占比；TuShare balancesheet.total_assets", type: string, unit: 状态, formula: 检查金额范围、原比例重算及资产间相容性, missing: 未覆盖记 unavailable, usage: 数字资产有效样本与复核, role: 核心}
+  q_financial: {meaning: 核心合并财务数据质量状态, source: "TuShare income、balancesheet、cashflow 及其版本元数据", type: string, unit: 状态, formula: 按核心原金额可用性和版本或金额冲突分类, missing: 未匹配可用版本记 unavailable, usage: 财务有效性筛选, role: 核心}

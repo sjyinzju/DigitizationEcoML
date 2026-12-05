@@ -1,0 +1,74 @@
+sample:
+  first_year: 2015
+  last_year: 2023
+  first_history_year: 2013
+  key: [stock_code, year]
+  annual_suffix: "1231"
+  exchanges: {SSE: SH, SZSE: SZ, BSE: BJ}
+  bse_first_list_date: "2021-11-15"
+  eligibility: "报告期末处于上市区间，上市日纳入，退市生效日排除"
+  previous_year: "按同一证券的真实相邻年度连接各源，上一年可独立于最终交集"
+  st_name_pattern: '^(?:S\*?ST|\*?ST|PT)'
+
+digital:
+  technology_dimensions: [x_bigdata, x_ai, x_mobile, x_cloud, x_iot, x_blockchain]
+  text_dimensions: [x_dta, x_ibm, x_im, x_mis]
+  minimum_report_chars: 1000
+  ratio_tolerance: 1.0e-10
+  industry_percentile: "同年同业文本口径合资格全集，(平均并列名次-1)/(组内样本数-1)"
+  valid_measurements:
+    技术采用: [x_tech_breadth, x_digital_broad]
+    年报文本: [x_text_intensity, x_dt_zhao]
+    数字无形资产: [x_digital_asset_share]
+  research_measures:
+    技术采用: x_tech_breadth
+    年报文本: x_text_intensity
+    数字无形资产: x_digital_asset_share
+
+employment:
+  share_rounding_tolerance: 0.0000500001
+  rules: "有合法人数和分母时重算比例。缺人数的原始占比须通过取值和组内合计检查。保留明确为零的人数和份额。"
+
+financial:
+  consolidated_report_types: ["1", "5"]
+  # 优先同日的修订前原始合并版本，然后按同披露日有效版本消歧。
+  original_type_priority: {"5": 0, "1": 1}
+  latest_disclosure_year_offset: 1
+  # 对 2013 期初金额的补充用途允许使用 2014 年报披露之前发布的旧年度金额。
+  earliest_history_extra_years: 1
+  core_amounts: [z_total_assets, z_total_liabilities, z_revenue, z_net_profit, z_fixed_assets, z_operating_cashflow]
+  nonnegative_amounts: [z_total_liabilities, z_fixed_assets, z_rd_expense, z_capex, z_employee_cash_paid]
+  core_controls: [z_size, z_roa, z_leverage, z_growth, z_capital_intensity, z_cashflow_ratio, z_listing_age, z_top1_share, z_industry, z_province]
+  lagged_core_controls: [z_size_lag1, z_roa_lag1, z_leverage_lag1, z_growth_lag1, z_capital_intensity_lag1, z_cashflow_ratio_lag1, z_top1_share_lag1, z_listing_age, z_industry, z_province]
+
+dynamic:
+  x_text_intensity_lag1: [lag, x_text_intensity]
+  x_text_intensity_change: [difference, x_text_intensity]
+  x_tech_breadth_lag1: [lag, x_tech_breadth]
+  x_tech_breadth_change: [difference, x_tech_breadth]
+  x_digital_asset_share_lag1: [lag, x_digital_asset_share]
+  x_digital_asset_share_change: [difference, x_digital_asset_share]
+  x_ai_new_adoption: [new_adoption, x_ai]
+  y_employees_growth: [growth, y_employees]
+  y_bachelor_plus_share_change: [difference, y_bachelor_plus_share]
+  y_technical_share_change: [difference, y_technical_share]
+  y_production_share_change: [difference, y_production_share]
+  y_technical_growth: [growth, y_technical]
+  y_employees_lag1: [lag, y_employees]
+  y_bachelor_plus_share_lag1: [lag, y_bachelor_plus_share]
+  y_technical_share_lag1: [lag, y_technical_share]
+  z_size_lag1: [lag, z_size]
+  z_roa_lag1: [lag, z_roa]
+  z_leverage_lag1: [lag, z_leverage]
+  z_growth_lag1: [lag, z_growth]
+  z_capital_intensity_lag1: [lag, z_capital_intensity]
+  z_cashflow_ratio_lag1: [lag, z_cashflow_ratio]
+  z_top1_share_lag1: [lag, z_top1_share]
+  z_rd_intensity_lag1: [lag, z_rd_intensity]
+  z_capex_ratio_lag1: [lag, z_capex_ratio]
+  z_labor_cost_ratio_lag1: [lag, z_labor_cost_ratio]
+
+quality:
+  education_occupation: [ok, other_conflict, recalculated, partial, conflict, unavailable]
+  digital_asset: [ok, recalculated, no_denominator, conflict, unavailable]
+  financial: [ok, partial, conflict, unavailable]
