@@ -37,6 +37,8 @@ python -B -m pytest -q -p no:cacheprovider
 
 ## 建模入口
 
+[研究设计](research_design.md) 规定三个核心问题、12 个子问题、变量和估计规范。正式研究以该设计和实际有效样本为准。
+
 样本、变量选择、时期和模型预处理由 [modeling.yaml](Data/config/modeling.yaml) 管理。构造输入后以实际训练样本拟合变换，验证和测试沿用同一组参数。
 
 ```python
@@ -70,6 +72,17 @@ panel = pd.read_parquet("Data/final/firm_year_panel.parquet")
 columns = ["stock_code", "year", "x_text_intensity", "y_technical_share", "z_size_lag1"]
 sample = panel[columns].dropna()
 ```
+
+## 描述性分析与建模可行性
+
+在本地正式面板和已有处理文件齐备时，从仓库根目录运行以下命令。图表使用系统安装的中文字体，例如思源黑体。
+
+```powershell
+python -m pip install -e ".[descriptive]"
+python -X utf8 -B research/descriptive/run_descriptive.py
+```
+
+脚本重算 D1–D5，生成 29 张汇总表和 14 张可用于展示的高分辨率图。使用 `--tables-only` 可只刷新汇总表。项目提供 [描述性分析报告](results/descriptive/report.md)、[12 个子问题的建模准备报告](results/descriptive/modeling_readiness.md)、[文献核查](results/descriptive/literature.md)、[统计表目录](results/descriptive/tables) 和 [图表目录](results/descriptive/figures)。描述性样本保留金融和 ST/PT 企业，以问题所需字段的有效性筛选。可行性部分检查样本、时序、处理变异和预处理入口，正式估计在后续研究阶段执行。
 
 ## 年度口径与质量状态
 
