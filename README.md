@@ -82,7 +82,19 @@ python -m pip install -e ".[descriptive]"
 python -X utf8 -B research/descriptive/run_descriptive.py
 ```
 
-脚本重算 D1–D5，生成 29 张汇总表和 14 张可用于展示的高分辨率图。使用 `--tables-only` 可只刷新汇总表。项目提供 [描述性分析报告](results/descriptive/report.md)、[12 个子问题的建模准备报告](results/descriptive/modeling_readiness.md)、[文献核查](results/descriptive/literature.md)、[统计表目录](results/descriptive/tables) 和 [图表目录](results/descriptive/figures)。描述性样本保留金融和 ST/PT 企业，以问题所需字段的有效性筛选。可行性部分检查样本、时序、处理变异和预处理入口，正式估计在后续研究阶段执行。
+脚本重算 D1–D5，生成 29 张汇总表和 14 张可用于展示的高分辨率图。使用 `--tables-only` 可只刷新汇总表。项目提供 [描述性分析报告](results/descriptive/report.md)、[12 个子问题的建模准备报告](results/descriptive/modeling_readiness.md)、[文献核查](results/descriptive/literature.md)、[统计表目录](results/descriptive/tables) 和 [图表目录](results/descriptive/figures)。描述性样本保留金融和 ST/PT 企业，以问题所需字段的有效性筛选。
+
+## 正式实证研究
+
+[研究报告和 12 问证据索引](results/empirical/report.md) 汇总主要结果。[实施规格](research/empirical/specifications.md) 对应估计、时间偏移、样本与输出。[汇总表](results/empirical/tables) 和 [图表](results/empirical/figures) 均由正式面板生成。
+
+```powershell
+python -m pip install -e ".[empirical]"
+Rscript -e 'install.packages("grf", repos="https://cloud.r-project.org")'
+python -X utf8 -B -m research.empirical.run_empirical
+```
+
+从仓库根目录运行。R 仅用于 Q3.3，如 `Rscript` 未加入 PATH，可用 `DIGITIZATION_RSCRIPT` 指向其可执行文件。只重算某一部分时使用 `--part q1`、`--part q2`、`--part q3`、`--part nonlinearity` 或 `--part forest`，可重复传入。Q1.1 分组图复用 D4 汇总表，请保留已提交的描述性结果。完整运行记录 [数据与依赖版本](results/empirical/run_manifest.json)。
 
 ## 年度口径与质量状态
 
