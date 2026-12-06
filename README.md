@@ -7,11 +7,15 @@
 准备 Python 3.11 或 3.12，将原始工作簿和压缩包放在 `Data/raw`。默认读取 `E:/QuantData` 的已发布清单及规范 Parquet，并复用 `E:/quant` 的读取机制。三条路径均可用构建脚本的 `--raw-dir`、`--quant-root`、`--quant-project` 调整。冻结数据版本和供应方字段映射见 [数据源配置](Data/config/sources.yaml)。
 
 ```powershell
-python -m pip install -e ".[test]"
+python -m pip install -e ".[test,collect]"
+python -B scripts/backfill_panel.py --plan
+python -B scripts/backfill_panel.py
 python -B scripts/build_panel.py
 python -B scripts/validate_panel.py
 python -B -m pytest -q -p no:cacheprovider
 ```
+
+已有补采文件时直接运行构建。补采按实际缺失年度提交单股请求，复用 `E:/quant` 的现有限速和凭据，进度与有效结果保存到 `Data/supplement/tushare_annual.jsonl`。再次运行会继续尚未完成的请求。QuantData 以只读方式复用。覆盖率比较基线是仓库中的 `9776f90`，构建通过 Git 读取当时的汇总覆盖率。
 
 复用现有 Quant 环境时，可将它的依赖目录加入当前 PowerShell 会话的 `PYTHONPATH`，并使用装有 openpyxl 的 Python 3.11。构建对压缩包成员直接读取，在项目目录完成验收后发布 Parquet 和统计报告。
 
@@ -19,7 +23,7 @@ python -B -m pytest -q -p no:cacheprovider
 
 | 本地文件或报告 | 内容 |
 | --- | --- |
-| `Data/final/firm_year_panel.parquet` | 2015–2023 年企业年度面板，103 个字段 |
+| `Data/final/firm_year_panel.parquet` | 2015–2023 年企业年度面板，110 个字段 |
 | `Data/processed/digital.parquet` | 三套数字化口径的并集，含行业排名与辅助历史 |
 | `Data/processed/employment.parquet` | 就业人数、份额和质量状态，含辅助历史 |
 | `Data/processed/controls.parquet` | 年度上市资格、财务、第一大股东及所选报表的公告日期 |
@@ -28,6 +32,34 @@ python -B -m pytest -q -p no:cacheprovider
 | [Data/reports/coverage.csv](Data/reports/coverage.csv) | 年度与行业样本、逐字段覆盖、数字化交集与研究样本 |
 | [Data/reports/field_statistics.csv](Data/reports/field_statistics.csv) | 字段分布与缺失统计 |
 | [Data/reports/merge_report.md](Data/reports/merge_report.md) | 合并顺序、上市资格和数据源匹配统计 |
+| [Data/reports/backfill_report.md](Data/reports/backfill_report.md) | 单股补采、异常值处理、覆盖率和共同样本前后比较 |
+| [Data/reports/modeling_readiness.md](Data/reports/modeling_readiness.md) | 研究任务样本量、行业和规模缺失分布及预处理验收 |
+
+## 建模入口
+
+样本、变量选择、时期和模型预处理由 [modeling.yaml](Data/config/modeling.yaml) 管理。构造输入后以实际训练样本拟合变换，验证和测试沿用同一组参数。
+
+```python
+from digitization_ecoml.common import ROOT
+from digitization_ecoml.modeling import (
+    build_design, chronological_split, modeling_config, modeling_inputs, preprocessor,
+)
+
+config = modeling_config()
+panel, history = modeling_inputs(ROOT / "Data")
+design = build_design(
+    panel, history, config, outcome="y_technical_share", measure="text",
+    relation="lagged", purpose="prediction", estimator="lasso",
+)
+train, validation, test = chronological_split(design.keys, config)
+x = design.features()
+transform = preprocessor(x, config, "lasso", treatment=design.treatment.name)
+x_train = transform.fit_transform(x.iloc[train])
+x_validation = transform.transform(x.iloc[validation])
+x_test = transform.transform(x.iloc[test])
+```
+
+双向固定效应使用企业、年份键。对后双重选择、DML 和因果森林，`design.treatment`、`design.controls` 和 `design.outcome` 分开调用。`company_folds` 按公司分折，`forward_folds` 保持训练期资料先于检验期。预测入口使用上一年数字化数据，并按实际披露日检查截至结果财年末的可得性。因果设计中，协变量财年早于处理财年，具体处理日以研究设计及相关公告为准。
 
 示例读取保留六位股票代码与财年。按实际任务选择有效因变量、解释变量和控制变量。
 
@@ -44,8 +76,9 @@ sample = panel[columns].dropna()
 面板以年末合资格并具有有效就业结果的公司年度为基础，要求三套数字化测量中至少一套有效。各时序特征以真实相邻财年为准，历史期可独立于正式样本的数字化匹配。
 
 - 技术采用广度为六类指示之和。年报文本用源表已标准化的四维比例，熵值综合指数保留供应方原值。行业百分位从合资格文本样本计算。数字无形资产的人民币元金额与比例独立保留。
-- 就业分类人数的分母为员工总数。检查人数与原比例，保留有依据的有效分项和显式零值。学历或岗位状态有 `ok`、`recalculated`、`partial`、`other_conflict`、`conflict`、`unavailable`。`other_conflict` 表示其他类与总数冲突，保留经核对的细分项。`partial` 表示观测分类未覆盖全体员工。
-- 财务取年度合并报表，使用实际报告期与披露日期，并按配置选择源内一致的披露版本。第一大股东取年度公告单一有效批次，按最大持股数对应的总股本占比计算。
+- 就业分类人数的分母为员工总数。保留显式零值，原比例舍入唯一对应整数或已披露分类可靠闭合时恢复缺失人数。`recovered` 标记有据恢复，`other_conflict` 标记其他类与总数冲突，`partial` 标记部分分类覆盖。员工对数增长和技术人员对数人数变化均使用真实上一财年。
+- 财务取年度合并报表，使用实际报告期与披露日期，并按配置选择源内一致的披露版本。第一大股东使用单一公告批次中的最大持股数。同批包含全体和无限售两份名单时核对总股本口径。
+- 研发投入合计与利润表研发费用分别保存。2017 年的费用可由之后披露的比较栏恢复，滞后费用率按实际公布日期检查。增长率和收入分母使用 `z_operating_revenue`。金融企业用合并营业总收入，原始 `z_revenue` 留作追溯。
 - 2013–2014 年只用于期初值和滞后项。年份、历史资料涵盖范围、首年动态字段及核心控制共同样本见 [质量报告](Data/reports/data_quality.md)。
 
 在因果任务中明确数字化的处理时点，区分核心控制、潜在中介和结果。预测任务按研究设计划分训练和验证年份，退市日期用于资格核对。各时期的公告可用日期与财务年度是两个时间概念。
