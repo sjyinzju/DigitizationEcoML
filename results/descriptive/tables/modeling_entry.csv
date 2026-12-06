@@ -1,0 +1,6 @@
+﻿case,outcome,treatment,default_missing,n,firms,n_controls_complete,n_outside_formal_panel_risk_set,company_folds,test_fold_n,encoded_columns
+same_year_ols,y_employees,x_text_intensity,complete,31069,5111,31069,,,,
+same_year_fe,y_technical_share,x_text_intensity,complete,30262,5040,30262,,,,
+one_year_past_text_forecast,y_technical_share,x_text_intensity_lag1,median_indicator,31663,5058,27739,,,,
+pre_year_dml_default,y_bachelor_plus_share,x_text_intensity,median_indicator,34593,5412,27810,,5,6919,129
+new_ai_risk,y_employees_log_growth,x_ai_new_adoption,median_indicator,30344,4978,26728,18522,,,

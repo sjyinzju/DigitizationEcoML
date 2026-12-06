@@ -1,0 +1,11 @@
+﻿relation,field,n,equal_within_tolerance
+x_tech_breadth = sum(6),x_tech_breadth,33880,33880
+x_text_intensity = sum(4),x_text_intensity,35405,35405
+x_digital_asset_share = digital / intangible,x_digital_asset_share,30690,30690
+y_bachelor_plus_share = bachelor + postgraduate shares,y_bachelor_plus_share,31573,31573
+y_technical_share = headcount / employees,y_technical_share,34622,34622
+y_production_share = headcount / employees,y_production_share,33018,33018
+z_size = log(total assets),z_size,34893,34893
+z_leverage = liabilities / total assets,z_leverage,34893,34893
+z_labor_cost_per_employee includes current employment,z_labor_cost_per_employee,32263,32263
+z_capital_per_employee includes current employment,z_capital_per_employee,34885,34885
