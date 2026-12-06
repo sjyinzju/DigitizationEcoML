@@ -34,57 +34,62 @@ x_digital_asset_share_lag1,X,上一年数字化资产份额,x_digital_asset_shar
 x_digital_asset_share_change,X,数字化资产份额年度变化,x_digital_asset_share,float64,小数差,当年减相邻上年,任一年缺失,数字化变化与就业变化,动态
 x_ai_new_adoption,X,AI 从未采用变为采用,x_ai,int8,二值,相邻年度 0 到 1 记 1，其余有效转换记 0,任一相邻年度缺失,技术变更与动态分析,动态
 y_employees,Y,年末员工总人数,就业.员工总数,int64,人,有效正整数,员工总数缺失或无效,就业规模结果及份额分母,核心
-y_postgraduate,Y,研究生及以上人数,就业.学历/研究生及以上,int64,人,使用核验后的原人数,未披露或原值冲突,学历绝对量,核心
-y_bachelor,Y,本科人数,就业.学历/本科,int64,人,使用核验后的原人数,未披露或原值冲突,学历绝对量,核心
-y_college,Y,专科人数,就业.学历/专科,int64,人,使用核验后的原人数,未披露或原值冲突,学历绝对量,核心
-y_highschool_below,Y,高中及以下人数,就业.学历/高中及以下,int64,人,使用核验后的原人数,未披露或原值冲突,学历绝对量,核心
-y_edu_other,Y,其他学历人数,就业.学历/其他,int64,人,使用核验后的原人数,未披露、原值冲突或不相容的剩余类别,学历绝对量,核心
+y_postgraduate,Y,研究生及以上人数,就业.学历/研究生及以上,int64,人,原人数或由原占比唯一逆推及人数闭合核实的整数,未披露且无法核实或原值冲突,学历绝对量,核心
+y_bachelor,Y,本科人数,就业.学历/本科,int64,人,原人数或由原占比唯一逆推及人数闭合核实的整数,未披露且无法核实或原值冲突,学历绝对量,核心
+y_college,Y,专科人数,就业.学历/专科,int64,人,原人数或由原占比唯一逆推及人数闭合核实的整数,未披露且无法核实或原值冲突,学历绝对量,核心
+y_highschool_below,Y,高中及以下人数,就业.学历/高中及以下,int64,人,原人数或由原占比唯一逆推及人数闭合核实的整数,未披露且无法核实或原值冲突,学历绝对量,核心
+y_edu_other,Y,其他学历人数,就业.学历/其他,int64,人,原人数或由原占比唯一逆推及人数闭合核实的整数,未披露且无法核实或原值与细分项冲突,学历绝对量,核心
 y_postgraduate_share,Y,研究生及以上员工占比,就业.学历/研究生及以上及其占比、员工总数,float64,比例,y_postgraduate / y_employees，或有证据的同项原始比例,缺少可信分子或分母,学历结构结果,核心
 y_bachelor_share,Y,本科员工占比,就业.学历/本科及其占比、员工总数,float64,比例,y_bachelor / y_employees，或有证据的同项原始比例,缺少可信分子或分母,学历结构结果,核心
 y_college_share,Y,专科员工占比,就业.学历/专科及其占比、员工总数,float64,比例,y_college / y_employees，或有证据的同项原始比例,缺少可信分子或分母,学历结构结果,核心
 y_highschool_below_share,Y,高中及以下员工占比,就业.学历/高中及以下及其占比、员工总数,float64,比例,y_highschool_below / y_employees，或有证据的同项原始比例,缺少可信分子或分母,学历结构结果,核心
 y_edu_other_share,Y,其他学历员工占比,就业.学历/其他及其占比、员工总数,float64,比例,y_edu_other / y_employees，或有证据的同项原始比例,缺少可信分子或分母,学历结构结果,核心
 y_bachelor_plus_share,Y,本科及以上员工占比,就业.本科、研究生及以上、员工总数、本科以上学历占比%,float64,比例,两类有效份额之和；人数部分空白时仅保留可由组内人数闭合核实的原比例,缺少可核实的本科及以上覆盖,学历结构主要结果,核心
-y_production,Y,生产人员人数,就业.职能/生产,int64,人,使用核验后的原人数,未披露或原值冲突,岗位绝对量,核心
-y_finance,Y,财务人员人数,就业.职能/财务,int64,人,使用核验后的原人数,未披露或原值冲突,岗位绝对量,核心
-y_sales,Y,销售人员人数,就业.职能/销售,int64,人,使用核验后的原人数,未披露或原值冲突,岗位绝对量,核心
-y_technical,Y,技术人员人数,就业.职能/技术,int64,人,使用核验后的原人数,未披露或原值冲突,岗位绝对量,核心
-y_job_other,Y,其他岗位人员人数,就业.职能/其他,int64,人,使用核验后的原人数,未披露、原值冲突或不相容的剩余类别,岗位绝对量,核心
+y_production,Y,生产人员人数,就业.职能/生产,int64,人,原人数或由原占比唯一逆推及人数闭合核实的整数,未披露且无法核实或原值冲突,岗位绝对量,核心
+y_finance,Y,财务人员人数,就业.职能/财务,int64,人,原人数或由原占比唯一逆推及人数闭合核实的整数,未披露且无法核实或原值冲突,岗位绝对量,核心
+y_sales,Y,销售人员人数,就业.职能/销售,int64,人,原人数或由原占比唯一逆推及人数闭合核实的整数,未披露且无法核实或原值冲突,岗位绝对量,核心
+y_technical,Y,技术人员人数,就业.职能/技术,int64,人,原人数或由原占比唯一逆推及人数闭合核实的整数,未披露且无法核实或原值冲突,岗位绝对量,核心
+y_job_other,Y,其他岗位人员人数,就业.职能/其他,int64,人,原人数或由原占比唯一逆推及人数闭合核实的整数,未披露且无法核实或原值与细分项冲突,岗位绝对量,核心
 y_production_share,Y,生产人员占比,就业.职能/生产及其占比、员工总数,float64,比例,y_production / y_employees，或有证据的同项原始比例,缺少可信分子或分母,岗位结构主要结果,核心
 y_finance_share,Y,财务人员占比,就业.职能/财务及其占比、员工总数,float64,比例,y_finance / y_employees，或有证据的同项原始比例,缺少可信分子或分母,岗位结构结果,核心
 y_sales_share,Y,销售人员占比,就业.职能/销售及其占比、员工总数,float64,比例,y_sales / y_employees，或有证据的同项原始比例,缺少可信分子或分母,岗位结构结果,核心
 y_technical_share,Y,技术人员占比,就业.职能/技术及其占比、员工总数,float64,比例,y_technical / y_employees，或有证据的同项原始比例,缺少可信分子或分母,岗位结构主要结果,核心
 y_job_other_share,Y,其他岗位人员占比,就业.职能/其他及其占比、员工总数,float64,比例,y_job_other / y_employees，或有证据的同项原始比例,缺少可信分子或分母,岗位结构结果,核心
 y_employees_growth,Y,员工总人数同比增长率,y_employees,float64,增长率,当年 / 相邻上年 - 1,任一年缺失或上年人数非正,就业规模变化结果,动态
+y_employees_log_growth,Y,员工总人数对数变化,y_employees,float64,对数差,ln(当年人数) - ln(真实上一年人数),任一年人数缺失或非正,稳健的就业规模变化结果,动态
 y_bachelor_plus_share_change,Y,本科及以上占比年度变化,y_bachelor_plus_share,float64,小数差,当年减相邻上年,任一年缺失,学历结构变化结果,动态
 y_technical_share_change,Y,技术人员占比年度变化,y_technical_share,float64,小数差,当年减相邻上年,任一年缺失,岗位结构变化结果,动态
 y_production_share_change,Y,生产人员占比年度变化,y_production_share,float64,小数差,当年减相邻上年,任一年缺失,岗位结构变化结果,动态
 y_technical_growth,Y,技术人员人数同比增长率,y_technical,float64,增长率,当年 / 相邻上年 - 1,任一年缺失或上年人数非正,技术岗位需求变化,动态
+y_technical_log_change,Y,技术人员对数人数变化,y_technical,float64,对数差,ln(1 + 当年人数) - ln(1 + 真实上一年人数),任一年人数缺失或为负,稳健的技术岗位规模变化结果，允许明确零值,动态
 y_employees_lag1,Y,上一年员工总人数,y_employees,int64,人,取真实上一财年值,相邻历史未覆盖,历史结果与预定协变量,动态
 y_bachelor_plus_share_lag1,Y,上一年本科及以上员工占比,y_bachelor_plus_share,float64,比例,取真实上一财年值,相邻历史未覆盖,历史结果与预定协变量,动态
 y_technical_share_lag1,Y,上一年技术人员占比,y_technical_share,float64,比例,取真实上一财年值,相邻历史未覆盖,历史结果与预定协变量,动态
 z_size,Z,企业资产规模,TuShare balancesheet.total_assets,float64,对数元,ln(z_total_assets),总资产缺失或非正,核心控制,核心
 z_roa,Z,年度总资产净利率,TuShare income.n_income、balancesheet.total_assets,float64,财务比率,净利润 / 当年与可用上年年末总资产的算术平均,利润或相邻两期有效资产缺失,核心控制,核心
 z_leverage,Z,资产负债率,TuShare balancesheet.total_liab/total_assets,float64,财务比率,z_total_liabilities / z_total_assets,缺少有效金额或正分母,核心控制，负净资产时可大于一,核心
-z_growth,Z,营业收入同比增长率,TuShare income.revenue,float64,增长率,当年营业收入 / 同一企业相邻上年正营业收入 - 1,任一收入缺失或上年营收非正,核心控制,核心
+z_growth,Z,可比营业收入同比增长率,z_operating_revenue,float64,增长率,当年统一营业收入 / 同一企业相邻上年正统一营业收入 - 1,任一收入缺失或上年营收非正,核心控制,核心
 z_capital_intensity,Z,固定资产占总资产比例,TuShare balancesheet.fix_assets/total_assets,float64,比例,z_fixed_assets / z_total_assets,金额缺失、无效或分母非正,核心控制,核心
 z_cashflow_ratio,Z,经营现金流占总资产比例,TuShare cashflow.n_cashflow_act；balancesheet.total_assets,float64,财务比率,z_operating_cashflow / z_total_assets,现金流或有效总资产缺失,核心控制,核心
 z_listing_age,Z,企业上市年限,list_date,float64,对数年,ln(1 + 财年 - 上市年份)，按财年末已满整年,上市日期缺失,核心控制,核心
-z_top1_share,Z,第一大股东占总股本比例,TuShare top10_holders.end_date/ann_date/hold_amount/hold_ratio,float64,比例,选定同年度同公告同批次列表后，最大持股量记录的总股本百分比除以一百,年度披露、最大持股量对应份额缺失或同版冲突,核心控制与治理分析,核心
+z_top1_share,Z,第一大股东占总股本比例,TuShare top10_holders.end_date/ann_date/hold_amount/hold_ratio,float64,比例,单一年度公告批次中的最大持股量所占总股本。全体和流通两榜同批出现时校验共同的总股本分母,年度披露缺失、数量与总股本比例冲突或第一大股东无法识别,核心控制与治理分析,核心
 z_industry,Z,历史年度行业代码,赵数据基础信息.IndustryCode；赵文本.IndustryCode；D102.行业代码,string,中上协行业代码,优先赵年度口径，按历史年度补充同码制数据,缺少同码制年度行业,行业控制、固定效应与异质性,核心
 z_province,Z,历史年度公司注册省份代码,赵数据基础信息.ProvinceCode；赵文本.ProvinceCode；D102.省份代码,string,六位行政区划代码,按财年取有效省级六位代码,缺少年度省份记录,地区控制与异质性,核心
 z_total_assets,Z,合并资产负债表期末总资产,TuShare balancesheet.total_assets,float64,元,选定年报版本的正余额,无可用合并年报或金额非正,企业规模与资产分母,核心
-z_revenue,Z,合并利润表营业收入,TuShare income.revenue,float64,元,选定年度合并利润表的营业收入,无可用合并年报或该项缺失,企业成长性与机制分母,核心
+z_revenue,Z,合并利润表营业收入原列,TuShare income.revenue,float64,元,选定年度合并利润表的营业收入原值,无可用合并年报或该项缺失,原值追溯与行业报表口径核对,核心
+z_operating_revenue,Z,可比的企业年度营业收入,TuShare income.revenue/total_revenue/comp_type；年度金融行业,float64,元,金融企业取合并营业总收入；一般企业优先取合并营业收入，缺列时采用报表营业总收入,当前合并报表缺少所需口径的收入,同比增长及研发和劳动成本除数,核心
 z_net_profit,Z,合并利润表净利润,TuShare income.n_income,float64,元,选定年度合并利润表的净利润含少数股东损益,无可用合并年报或该项缺失,盈利能力分子,核心
 z_total_liabilities,Z,合并资产负债表期末总负债,TuShare balancesheet.total_liab,float64,元,选定合并年报的非负余额,无可用合并年报或金额无效,财务结构分子,核心
 z_fixed_assets,Z,合并资产负债表期末固定资产,TuShare balancesheet.fix_assets,float64,元,年报固定资产余额，非负且与总资产相容,无可用合并年报、未列报或金额无效,资本密集度分子,核心
 z_operating_cashflow,Z,合并经营活动现金流量净额,TuShare cashflow.n_cashflow_act,float64,元,选定年度合并现金流量表的净额,无可用合并年报或该项缺失,经营现金流控制变量分子,核心
-z_rd_expense,Z,年度研发费用,TuShare income.rd_exp,float64,元,选定年度合并利润表的非负原值,未列报、数据源未覆盖或金额无效,潜在中介，机制分析,扩展
+z_rd_expense,Z,年度研发费用,TuShare income.rd_exp,float64,元,优先年度合并年报原列，2017 年可用真实披露日期的次年年报比较列补齐,未列报、数据源未覆盖或金额无效,潜在中介，回顾性机制分析，使用披露日约束历史可得性,扩展
+z_rd_investment,Z,年度研发投入合计,TuShare fina_indicator.rd_exp,float64,元,报告期内已披露的研发投入合计原值，覆盖费用化和资本化投入,该年度有效研发投入披露缺失,潜在中介，研发投入机制,扩展
 z_capex,Z,购建固定资产无形资产和其他长期资产的现金支出,TuShare cashflow.c_pay_acq_const_fiolta,float64,元,选定合并现金流量表的非负原值,无可用合并年报、未列报或金额无效,潜在中介，机制分析,扩展
 z_employee_cash_paid,Z,支付给职工以及为职工支付的现金,TuShare cashflow.c_paid_to_for_empl,float64,元,选定合并现金流量表的非负原值,无可用合并年报、未列报或金额无效,潜在中介，现金口径机制分析,扩展
-z_rd_intensity,Z,研发费用占营业收入比例,TuShare income.rd_exp/revenue,float64,财务比率,z_rd_expense / z_revenue,缺少有效金额或正分母,潜在中介，机制分析,扩展
+z_rd_intensity,Z,研发费用占营业收入比例,TuShare income.rd_exp；z_operating_revenue,float64,财务比率,z_rd_expense / z_operating_revenue,缺少有效金额或正分母,潜在中介，机制分析,扩展
+z_rd_investment_intensity,Z,研发投入合计占营业收入比例,TuShare fina_indicator.rd_exp；z_operating_revenue,float64,财务比率,z_rd_investment / z_operating_revenue,缺少有效金额或正收入,潜在中介，替代研发口径,扩展
 z_capex_ratio,Z,资本性现金支出占总资产比例,TuShare cashflow.c_pay_acq_const_fiolta；balancesheet.total_assets,float64,财务比率,z_capex / z_total_assets,缺少有效金额或正分母,潜在中介，机制分析,扩展
-z_labor_cost_ratio,Z,职工现金支出占营业收入比例,TuShare cashflow.c_paid_to_for_empl；income.revenue,float64,财务比率,z_employee_cash_paid / z_revenue,缺少有效金额或正分母,潜在中介，机制分析,扩展
+z_labor_cost_ratio,Z,职工现金支出占营业收入比例,TuShare cashflow.c_paid_to_for_empl；z_operating_revenue,float64,财务比率,z_employee_cash_paid / z_operating_revenue,缺少有效金额或正分母,潜在中介，机制分析,扩展
 z_labor_cost_per_employee,Z,职工人均年度现金支出,TuShare cashflow.c_paid_to_for_empl；就业.员工总数,float64,元每人,z_employee_cash_paid / 当年与相邻上年员工人数算术平均,职工现金支出或相邻两期员工数缺失,潜在中介，含当期就业结果成分,扩展
 z_capital_per_employee,Z,固定资产人均占用,TuShare balancesheet.fix_assets；就业.员工总数,float64,元每人,z_fixed_assets / y_employees,固定资产或有效员工总数缺失,机制分析，含当期就业结果成分,扩展
 z_report_chars,Z,年报全篇中文字符数,赵文本.TotalChars,int64,字,源表全篇 CJK 字符总数，通过最短年报阈值,缺少有效年报文本,文本长度敏感性分析,扩展
@@ -95,7 +100,9 @@ z_growth_lag1,Z,上一年营业收入增长率,z_growth,float64,增长率,取真
 z_capital_intensity_lag1,Z,上一年资本密集度,z_capital_intensity,float64,比例,取真实上一财年值,相邻历史未覆盖,滞后核心控制,动态
 z_cashflow_ratio_lag1,Z,上一年经营现金流资产比,z_cashflow_ratio,float64,财务比率,取真实上一财年值,相邻历史未覆盖,滞后核心控制,动态
 z_top1_share_lag1,Z,上一年第一大股东持股比例,z_top1_share,float64,比例,取真实上一财年值,相邻历史未覆盖,滞后核心控制,动态
-z_rd_intensity_lag1,Z,上一年研发强度,z_rd_intensity,float64,财务比率,取真实上一财年值,相邻历史未覆盖,机制时序或基准前协变量,动态
+z_rd_intensity_lag1,Z,上一年研发费用率,z_rd_intensity,float64,财务比率,取真实上一财年值并检查费用已在本财年末披露,相邻历史未覆盖或截至本财年末尚未披露,机制时序或基准前协变量,动态
+z_rd_investment_lag1,Z,上一年研发投入合计,z_rd_investment,float64,元,取真实上一财年值,相邻历史未覆盖,研发投入机制时序,动态
+z_rd_investment_intensity_lag1,Z,上一年研发投入合计占营业收入比例,z_rd_investment_intensity,float64,财务比率,取真实上一财年值,相邻历史未覆盖或收入非正,研发投入机制时序,动态
 z_capex_ratio_lag1,Z,上一年资本性现金支出资产比,z_capex_ratio,float64,财务比率,取真实上一财年值,相邻历史未覆盖,机制时序或基准前协变量,动态
 z_labor_cost_ratio_lag1,Z,上一年职工现金支出营收比,z_labor_cost_ratio,float64,财务比率,取真实上一财年值,相邻历史未覆盖,机制时序或基准前协变量,动态
 q_education,Quality,学历结构质量状态,就业.学历人数及原比例、员工总数,string,状态,按人数性质、人口合计、原比例差异及修复结果分类,无可靠分项记 unavailable,学历有效样本及稳健性,核心
