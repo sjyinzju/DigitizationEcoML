@@ -57,18 +57,26 @@ def check_time(panel, x, y, z, processing):
     check((listed.le(period) & (delisted.isna() | delisted.gt(period))).all(), "财年末上市资格")
     check(period.between(*bounds).all(), "正式期时间范围")
     financial_period = pd.to_datetime(z.year.astype(str) + sample["annual_suffix"], format="%Y%m%d")
-    for endpoint in ("income", "balancesheet", "cashflow", "top1"):
+    for endpoint, consolidated in (("income", True), ("balancesheet", True), ("cashflow", True),
+                                  ("rd_expense", True), ("top1", False), ("rd", False), ("annual", False)):
         released = z[f"_{endpoint}_public"]
         cutoff_year = z.year + finance["latest_disclosure_year_offset"]
-        if endpoint != "top1":
+        if consolidated:
             cutoff_year += z.year.eq(sample["first_history_year"]) * finance["earliest_history_extra_years"]
             col = z[f"_{endpoint}_report_type"]
-            check(col.dropna().isin(finance["consolidated_report_types"]).all(), f"{endpoint} 合并报表类型")
+            accepted = col.isin(finance["consolidated_report_types"])
+            if endpoint == "rd_expense":
+                retrospective = col.eq("4") & z.year.isin(finance["comparative_rd_years"])
+                accepted |= retrospective
+                cutoff_year = cutoff_year.mask(retrospective, z.year + finance["comparative_rd_window"])
+            check((col.isna() | accepted).all(), f"{endpoint} 合并报表类型")
         cutoff = pd.to_datetime(cutoff_year.astype(str) + sample["annual_suffix"], format="%Y%m%d")
         check((released.isna() | (released.gt(financial_period) & released.le(cutoff))).all(), f"{endpoint} 年度披露窗口")
 
     base = z.merge(y, on=KEY, how="left", validate="one_to_one").merge(x, on=KEY, how="left", validate="one_to_one")
-    dyn_fields = list(dict.fromkeys(source for _, source in processing["dynamic"].values()))
+    date_cols = processing["dynamic_disclosures"]
+    inputs = [source for _, source in processing["dynamic"].values()]
+    dyn_fields = list(dict.fromkeys([*inputs, *date_cols.values()]))
     lag = panel[KEY].merge(
         base[[*KEY, *dyn_fields]].assign(year=base.year + 1),
         on=KEY, how="left", validate="one_to_one",
@@ -81,8 +89,14 @@ def check_time(panel, x, y, z, processing):
             expected = current - prior
         elif operation == "growth":
             expected = safe_ratio(current, prior) - 1
+        elif operation == "log_growth":
+            expected = np.log(current.where(current.gt(0))) - np.log(prior.where(prior.gt(0)))
+        elif operation == "log1p_change":
+            expected = np.log1p(current.where(current.ge(0))) - np.log1p(prior.where(prior.ge(0)))
         else:
             expected = (prior.eq(0) & current.eq(1)).where(prior.notna() & current.notna())
+        if field in date_cols:
+            expected = expected.where(lag[date_cols[field]].le(period))
         same_values(panel[field], expected, f"{field} 精确对齐 t-1")
     safe = safe_ratio(panel.x_digital_assets, panel.z_total_assets).where(panel.x_digital_assets.le(panel.z_total_assets))
     same_values(panel.x_digital_asset_intensity, safe, "数字无形资产总资产比")
@@ -90,20 +104,21 @@ def check_time(panel, x, y, z, processing):
     headcount = (panel.y_employees + lag.y_employees) / 2
     same_values(panel.z_labor_cost_per_employee, safe_ratio(panel.z_employee_cash_paid, headcount), "人均职工现金支出")
 
-    prior_z = z[[*KEY, "z_total_assets", "z_revenue", "_income_public", "_balancesheet_public"]].copy()
+    prior_z = z[[*KEY, "z_total_assets", "z_operating_revenue", "_income_public", "_balancesheet_public"]].copy()
     prior_z["year"] += 1
     prior_z = z[KEY].merge(prior_z, on=KEY, how="left", validate="one_to_one")
     assets = prior_z.z_total_assets.where(prior_z._balancesheet_public.le(z[["_income_public", "_balancesheet_public"]].max(axis=1)))
-    revenues = prior_z.z_revenue.where(prior_z._income_public.le(z._income_public))
+    revenues = prior_z.z_operating_revenue.where(prior_z._income_public.le(z._income_public))
     same_values(z.z_roa, safe_ratio(z.z_net_profit, (z.z_total_assets + assets) / 2), "ROA 使用相邻且已披露的资产")
-    same_values(z.z_growth, safe_ratio(z.z_revenue, revenues) - 1, "营收增长使用相邻且已披露的营收")
+    same_values(z.z_growth, safe_ratio(z.z_operating_revenue, revenues) - 1, "营收增长使用相邻且已披露的可比收入")
     for output, numerator, denominator in (
         ("z_leverage", "z_total_liabilities", "z_total_assets"),
         ("z_capital_intensity", "z_fixed_assets", "z_total_assets"),
         ("z_cashflow_ratio", "z_operating_cashflow", "z_total_assets"),
-        ("z_rd_intensity", "z_rd_expense", "z_revenue"),
+        ("z_rd_intensity", "z_rd_expense", "z_operating_revenue"),
+        ("z_rd_investment_intensity", "z_rd_investment", "z_operating_revenue"),
         ("z_capex_ratio", "z_capex", "z_total_assets"),
-        ("z_labor_cost_ratio", "z_employee_cash_paid", "z_revenue"),
+        ("z_labor_cost_ratio", "z_employee_cash_paid", "z_operating_revenue"),
     ):
         same_values(z[output], safe_ratio(z[numerator], z[denominator]), output)
     same_values(z.z_size, np.log(z.z_total_assets), "规模采用人民币元总资产的自然对数")
@@ -140,9 +155,10 @@ def validate_dataset(data, fields, sources, processing):
     outcomes = fields.loc[fields.group.eq("Y") & fields.role.ne("动态"), "field"].tolist()
     measures = [field for cols in processing["digital"]["valid_measurements"].values() for field in cols]
     valid = common.year.isin(valid_years) & common[outcomes].notna().any(axis=1) & common[measures].notna().any(axis=1)
-    expected = pd.MultiIndex.from_frame(common.loc[valid, KEY]).sort_values()
-    actual = pd.MultiIndex.from_frame(panel[KEY]).sort_values()
-    check(expected.equals(actual), "面板严格对应可用就业和数字化的合资格交集")
+    expected = pd.MultiIndex.from_frame(common.loc[valid, KEY])
+    actual = pd.MultiIndex.from_frame(panel[KEY])
+    check(len(expected) == len(actual) and actual.difference(expected).empty,
+          "面板严格对应可用就业和数字化的合资格交集")
     check_employment(y, sources, processing)
     check_employment(panel, sources, processing)
     check_digital(x, processing["digital"])

@@ -3,7 +3,7 @@ import pandas as pd
 
 from .common import (
     KEY, archive_member, as_string, industry_codes, numeric, province_codes, read_stata,
-    retain_eligible, safe_ratio,
+    retain_eligible, safe_ratio, stock_codes,
 )
 
 
@@ -93,6 +93,27 @@ def asset_measure(raw, source, security, processing, audit):
         "期间重算差异行": int((formal & differs).sum()),
         "期间清洗后比例有效行": int((formal & frame.x_digital_asset_share.notna()).sum()),
     })
+    details = read_stata(raw, {**source, "member": source["detail_member"]}, source["detail_columns"])
+    details["stock_code"] = stock_codes(details.stock_code).replace(security.bare_aliases)
+    keys = security.years.loc[security.years.year.ge(processing["sample"]["first_year"]), KEY]
+    details = details.merge(keys, on=KEY, validate="many_to_one").drop_duplicates()
+    sums = details.groupby(KEY).agg(
+        detail_lines=("_detail_amount", "size"), usable_lines=("_detail_amount", "count"),
+        detail_amount=("_detail_amount", "sum"), detail_total=("_detail_total", "max"),
+        totals=("_detail_total", "nunique"),
+    ).reset_index()
+    paired = sums.merge(frame[[*KEY, "x_digital_assets", "x_intangible_assets"]], on=KEY, how="left", indicator=True)
+    factor = source["amount_multiplier"]
+    same_base = (paired.detail_total * factor - paired.x_intangible_assets).abs().le(1)
+    complete_detail = paired.detail_lines.eq(paired.usable_lines) & paired.totals.eq(1)
+    same_amount = (paired.detail_amount * factor - paired.x_digital_assets).abs().le(1)
+    audit["资产明细核对"] = {
+        "正式期有效明细项": len(details),
+        "正式期明细企业年": len(sums),
+        "仅见明细但未见供应方汇总的企业年": int(paired._merge.ne("both").sum()),
+        "明细完整且与汇总分母一致": int((complete_detail & same_base).sum()),
+        "其中明细合计与汇总金额也一致": int((complete_detail & same_base & same_amount).sum()),
+    }
     return frame
 
 

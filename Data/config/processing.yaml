@@ -27,16 +27,20 @@ digital:
 
 employment:
   share_rounding_tolerance: 0.0000500001
-  rules: "有合法人数和分母时重算比例。缺人数的原始占比须通过取值和组内合计检查。保留明确为零的人数和份额。"
+  rules: "有合法人数和分母时重算比例。空白人数仅在原比例的舍入区间唯一对应整数，或已披露互斥分项可靠闭合时恢复；原无效人数不作插补。"
 
 financial:
   consolidated_report_types: ["1", "5"]
   # 优先同日的修订前原始合并版本，然后按同披露日有效版本消歧。
   original_type_priority: {"5": 0, "1": 1}
   latest_disclosure_year_offset: 1
+  comparative_rd_years: [2017]
+  comparative_rd_window: 2
   # 对 2013 期初金额的补充用途允许使用 2014 年报披露之前发布的旧年度金额。
   earliest_history_extra_years: 1
-  core_amounts: [z_total_assets, z_total_liabilities, z_revenue, z_net_profit, z_fixed_assets, z_operating_cashflow]
+  core_amounts: [z_total_assets, z_total_liabilities, z_operating_revenue, z_net_profit, z_fixed_assets, z_operating_cashflow]
+  financial_company_types: ["2", "3", "4", "7"]
+  holder_ratio_rounding_points: 0.005000001
   nonnegative_amounts: [z_total_liabilities, z_fixed_assets, z_rd_expense, z_capex, z_employee_cash_paid]
   core_controls: [z_size, z_roa, z_leverage, z_growth, z_capital_intensity, z_cashflow_ratio, z_listing_age, z_top1_share, z_industry, z_province]
   lagged_core_controls: [z_size_lag1, z_roa_lag1, z_leverage_lag1, z_growth_lag1, z_capital_intensity_lag1, z_cashflow_ratio_lag1, z_top1_share_lag1, z_listing_age, z_industry, z_province]
@@ -50,10 +54,12 @@ dynamic:
   x_digital_asset_share_change: [difference, x_digital_asset_share]
   x_ai_new_adoption: [new_adoption, x_ai]
   y_employees_growth: [growth, y_employees]
+  y_employees_log_growth: [log_growth, y_employees]
   y_bachelor_plus_share_change: [difference, y_bachelor_plus_share]
   y_technical_share_change: [difference, y_technical_share]
   y_production_share_change: [difference, y_production_share]
   y_technical_growth: [growth, y_technical]
+  y_technical_log_change: [log1p_change, y_technical]
   y_employees_lag1: [lag, y_employees]
   y_bachelor_plus_share_lag1: [lag, y_bachelor_plus_share]
   y_technical_share_lag1: [lag, y_technical_share]
@@ -65,10 +71,31 @@ dynamic:
   z_cashflow_ratio_lag1: [lag, z_cashflow_ratio]
   z_top1_share_lag1: [lag, z_top1_share]
   z_rd_intensity_lag1: [lag, z_rd_intensity]
+  z_rd_investment_lag1: [lag, z_rd_investment]
+  z_rd_investment_intensity_lag1: [lag, z_rd_investment_intensity]
   z_capex_ratio_lag1: [lag, z_capex_ratio]
   z_labor_cost_ratio_lag1: [lag, z_labor_cost_ratio]
 
+dynamic_disclosures:
+  z_rd_intensity_lag1: _rd_expense_public
+  z_rd_investment_lag1: _rd_public
+  z_rd_investment_intensity_lag1: _rd_public
+
 quality:
-  education_occupation: [ok, other_conflict, recalculated, partial, conflict, unavailable]
+  education_occupation: [ok, other_conflict, recalculated, recovered, partial, conflict, unavailable]
   digital_asset: [ok, recalculated, no_denominator, conflict, unavailable]
   financial: [ok, partial, conflict, unavailable]
+
+comparison:
+  baseline_revision: 9776f907b211c34cb26c3a628741d96be2905683
+  # 上一轮正式面板上直接统计的核心同期、滞后十项变量共同有效数。
+  baseline_joint:
+    2015: [1138, 0]
+    2016: [2203, 1138]
+    2017: [2718, 2202]
+    2018: [3164, 2718]
+    2019: [3269, 3164]
+    2020: [3440, 3220]
+    2021: [3802, 3438]
+    2022: [4337, 3769]
+    2023: [4742, 4300]

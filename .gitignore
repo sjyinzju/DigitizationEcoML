@@ -2,6 +2,7 @@
 /Data/raw/
 /Data/processed/
 /Data/auxiliary/
+/Data/supplement/
 /Data/final/*
 !/Data/final/data_dictionary.csv
 /Data/.panel-*

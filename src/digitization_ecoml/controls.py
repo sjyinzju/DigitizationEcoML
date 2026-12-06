@@ -162,63 +162,133 @@ def annual_identities(raw, sources, sample, snapshot, security, digital, audit):
     return grid[[*KEY, "company_name", "list_date", "delist_date", "is_st", "is_financial", "z_industry", "z_province"]]
 
 
-def select_financial(frame, endpoint, columns, sample, cfg):
+def financial_candidates(frame, sample, cfg, comparative_rd=False):
     period = access_dates(frame.end_date)
     frame = frame.copy()
+    for column in ("report_type", "end_type", "update_flag"):
+        frame[column] = frame[column].astype("string")
     frame["year"] = period.dt.year
     frame["_public"] = pd.concat([access_dates(frame.ann_date), access_dates(frame.f_ann_date)], axis=1).max(axis=1)
     cutoff_year = frame.year + cfg["latest_disclosure_year_offset"]
     cutoff_year += frame.year.eq(sample["first_history_year"]) * cfg["earliest_history_extra_years"]
+    accepted_types = frame.report_type.isin(cfg["consolidated_report_types"])
+    if comparative_rd:
+        comparative = frame.report_type.eq("4") & frame.year.isin(cfg["comparative_rd_years"])
+        cutoff_year = cutoff_year.mask(comparative, frame.year + cfg["comparative_rd_window"])
+        accepted_types |= comparative
     cutoff = access_dates(cutoff_year.astype("Int64").astype("string") + sample["annual_suffix"])
     valid = (
         period.dt.strftime("%m%d").eq(sample["annual_suffix"])
         & frame._public.gt(period) & frame._public.le(cutoff)
-        & frame.report_type.isin(cfg["consolidated_report_types"])
+        & accepted_types
     )
     valid &= frame.end_type.eq("4") | frame.end_type.isna()
     frame = frame.loc[valid].copy()
     frame["_pref"] = frame.report_type.map(cfg["original_type_priority"])
     frame["_updated"] = frame.update_flag.eq("1")
-    order = ["_public", "_pref", "_updated", "_ingested_at"]
-    frame = frame.drop_duplicates([*KEY, *order, *columns])
-    frame["_version_conflict"] = frame.duplicated([*KEY, *order], keep=False)
-    chosen = frame.sort_values(order, ascending=[True, True, False, False]).drop_duplicates(KEY).copy()
-    conflict = chosen._version_conflict.eq(True)
+    return frame
+
+
+def ranked_versions(frame, values, order, ascending):
+    candidates = frame.drop_duplicates([*KEY, *order, *values]).copy()
+    candidates["_version_conflict"] = candidates.duplicated([*KEY, *order], keep=False)
+    return candidates.sort_values(order, ascending=ascending)
+
+
+def select_financial(frame, endpoint, columns, sample, cfg):
+    if "_supplement" not in frame:
+        frame = frame.assign(_supplement=False)
+    eligible = financial_candidates(frame, sample, cfg)
+    core = [col for col in columns if col in cfg["core_amounts"]]
+    good = eligible[core].notna()
+    for col in core:
+        if col == "z_total_assets":
+            good[col] &= eligible[col].gt(0)
+        elif col in cfg["nonnegative_amounts"]:
+            good[col] &= eligible[col].ge(0)
+    eligible["_core_count"] = good.sum(axis=1)
+    order = ["_public", "_pref", "_updated", "_supplement", "_ingested_at"]
+    earlier_first = [True, True, False, True, False]
+    candidates = ranked_versions(eligible, columns, order, earlier_first)
+    archive = candidates.loc[~candidates._supplement].drop_duplicates(KEY)
+    orig_count = archive._core_count.where(~archive._version_conflict, -1)
+    candidates = candidates.loc[~candidates._version_conflict]
+    best = candidates.sort_values(["_core_count", *order], ascending=[False, *earlier_first]).drop_duplicates(KEY)
+    archive_count = best.set_index(KEY).index.map(orig_count.set_axis(archive.set_index(KEY).index))
+    better = best.loc[best._core_count.gt(archive_count) | pd.isna(archive_count)]
+    chosen = pd.concat([better, archive], ignore_index=True).drop_duplicates(KEY).copy()
+    conflict = chosen._version_conflict
     chosen.loc[conflict, columns] = np.nan
     chosen[f"_{endpoint}_conflict"] = conflict
     chosen[f"_{endpoint}_public"] = chosen._public.where(~conflict)
     chosen[f"_{endpoint}_report_type"] = chosen.report_type.where(~conflict)
-    return chosen[[*KEY, *columns, f"_{endpoint}_public", f"_{endpoint}_report_type", f"_{endpoint}_conflict"]]
+    chosen[f"_{endpoint}_supplement"] = chosen._supplement & ~conflict
+    return chosen[[*KEY, *columns, f"_{endpoint}_public", f"_{endpoint}_report_type",
+                   f"_{endpoint}_conflict", f"_{endpoint}_supplement"]]
+
+
+def select_rd_expense(frame, sample, cfg):
+    eligible = financial_candidates(frame, sample, cfg, comparative_rd=True)
+    eligible = eligible.loc[eligible.z_rd_expense.ge(0)]
+    eligible = eligible.assign(_comparative=eligible.report_type.eq("4"))
+    order = ["_comparative", "_public", "_pref", "_updated", "_supplement", "_ingested_at"]
+    choices = ranked_versions(eligible, ["z_rd_expense"], order, [True, True, True, False, True, False])
+    chosen = choices.drop_duplicates(KEY).loc[lambda rows: ~rows._version_conflict]
+    return chosen[[*KEY, "z_rd_expense", "_public", "report_type", "_supplement"]].rename(columns={
+        "_public": "_rd_expense_public", "report_type": "_rd_expense_report_type",
+        "_supplement": "_rd_expense_supplement",
+    })
+
+
+def comparable_revenue(rows, identities, cfg):
+    year = access_dates(rows.end_date).dt.year
+    rows = rows.assign(year=year).merge(identities[[*KEY, "is_financial"]], on=KEY, how="left", validate="many_to_one")
+    financial = rows.comp_type.astype("string").isin(cfg["financial_company_types"]) | rows.is_financial.eq(True).fillna(False)
+    overall = rows._income_total_revenue
+    ordinary = rows.z_revenue.where(rows.z_revenue.notna(), overall)
+    rows["z_operating_revenue"] = ordinary.where(~financial, overall)
+    return rows.drop(columns="is_financial")
 
 
 def selected_holders(frame, sample, cfg):
     frame = frame.copy()
+    if "_supplement" not in frame:
+        frame["_supplement"] = False
     period, publication = access_dates(frame.end_date), access_dates(frame.ann_date)
     frame["year"] = period.dt.year
     cutoff = access_dates((frame.year + cfg["latest_disclosure_year_offset"]).astype("Int64").astype("string") + sample["annual_suffix"])
     frame = frame.loc[publication.gt(period) & publication.le(cutoff)].copy()
     group = [*KEY, "ann_date", "_batch_id"]
-    frame["holder_name"] = as_string(frame.holder_name)
+    frame["holder_name"] = as_string(frame.holder_name).str.normalize("NFKC")
     frame["hold_amount"], frame["hold_ratio"] = numeric(frame.hold_amount), numeric(frame.hold_ratio)
     frame = frame.drop_duplicates([*group, "holder_name", "hold_amount", "hold_ratio"])
     frame["_invalid"] = frame.holder_name.isna() | ~frame.hold_amount.gt(0) | ~frame.hold_ratio.between(0, 100)
     frame["_ambiguous_holder"] = frame.duplicated([*group, "holder_name"], keep=False)
     max_hold = frame.groupby(group).hold_amount.transform("max")
     frame["_first"] = frame.hold_ratio.where(frame.hold_amount.eq(max_hold))
+    tolerance = cfg["holder_ratio_rounding_points"]
+    # 同一披露日的全体与流通榜单仍应隐含同一个总股本。仅上界可无穷。
+    frame["_share_floor"] = frame.hold_amount * 100 / (frame.hold_ratio + tolerance)
+    frame["_share_ceiling"] = frame.hold_amount * 100 / (frame.hold_ratio - tolerance).clip(lower=0)
     lists = frame.groupby(group, as_index=False).agg(
         count=("holder_name", "size"), invalid=("_invalid", "any"),
         ambiguous=("_ambiguous_holder", "any"), values=("_first", "nunique"),
-        top=("_first", "max"), observed=("_ingested_at", "max"),
+        top=("_first", "max"), observed=("_ingested_at", "max"), fresh=("_supplement", "all"),
+        share_floor=("_share_floor", "max"), share_ceiling=("_share_ceiling", "min"),
     )
-    valid = lists.loc[lists["count"].between(1, 10) & ~lists.invalid & ~lists.ambiguous & lists["values"].eq(1)]
-    order = ["ann_date", "count", "observed"]
-    chosen = valid.sort_values(order, ascending=[True, False, False]).drop_duplicates(KEY).copy()
+    single_list = lists["count"].between(1, 10) & ~lists.ambiguous
+    two_lists = lists["count"].between(11, 20) & lists.share_floor.le(lists.share_ceiling)
+    valid = lists.loc[(single_list | two_lists) & ~lists.invalid & lists["values"].eq(1)]
+    order = ["ann_date", "count", "fresh", "observed"]
+    chosen = valid.sort_values(order, ascending=[True, False, True, False]).drop_duplicates(KEY).copy()
     tie_values = chosen[[*KEY, *order]].merge(valid, on=[*KEY, *order], validate="one_to_many").groupby(KEY).top.nunique()
     agreed = chosen.set_index(KEY).index.map(tie_values) == 1
     chosen["z_top1_share"] = (chosen.top / 100).where(agreed)
     chosen["_top1_public"] = access_dates(chosen.ann_date).where(agreed)
-    return chosen[[*KEY, "z_top1_share", "_top1_public"]], {
+    chosen["_top1_supplement"] = chosen.fresh & agreed
+    return chosen[[*KEY, "z_top1_share", "_top1_public", "_top1_supplement"]], {
         "原年度公告批次": len(lists), "可独立使用的批次": len(valid), "最终份额不可消歧": int((~agreed).sum()),
+        "通过共同总股本核对的双名单企业年": int((chosen["count"].gt(10) & agreed).sum()),
     }
 
 
@@ -241,54 +311,99 @@ def clean_financial(grid, sample, cfg, audit):
         "正式期三张报表的披露日期不同": int((formal & grid[["_income_public", "_balancesheet_public", "_cashflow_public"]].notna().all(axis=1) & grid[["_income_public", "_balancesheet_public", "_cashflow_public"]].nunique(axis=1).gt(1)).sum()),
     }
 
-    lag = previous_year(grid, ["z_total_assets", "z_revenue", "_income_public", "_balancesheet_public"])
+    lag = previous_year(grid, ["z_total_assets", "z_operating_revenue", "_income_public", "_balancesheet_public"])
     asset_cutoff = grid[["_balancesheet_public", "_income_public"]].max(axis=1)
     prev_assets = lag.z_total_assets.where(lag._balancesheet_public.le(asset_cutoff))
-    prev_revenue = lag.z_revenue.where(lag._income_public.le(grid._income_public))
+    prev_revenue = lag.z_operating_revenue.where(lag._income_public.le(grid._income_public))
     grid["z_size"] = np.log(grid.z_total_assets)
     grid["z_roa"] = safe_ratio(grid.z_net_profit, (grid.z_total_assets + prev_assets) / 2)
     grid["z_leverage"] = safe_ratio(grid.z_total_liabilities, grid.z_total_assets)
-    grid["z_growth"] = safe_ratio(grid.z_revenue, prev_revenue) - 1
+    grid["z_growth"] = safe_ratio(grid.z_operating_revenue, prev_revenue) - 1
     grid["z_capital_intensity"] = safe_ratio(grid.z_fixed_assets, grid.z_total_assets)
     grid["z_cashflow_ratio"] = safe_ratio(grid.z_operating_cashflow, grid.z_total_assets)
     grid["z_listing_age"] = np.log1p(grid.year - grid.list_date.dt.year)
-    grid["z_rd_intensity"] = safe_ratio(grid.z_rd_expense, grid.z_revenue)
+    grid["z_rd_intensity"] = safe_ratio(grid.z_rd_expense, grid.z_operating_revenue)
+    grid["z_rd_investment_intensity"] = safe_ratio(grid.z_rd_investment, grid.z_operating_revenue)
     grid["z_capex_ratio"] = safe_ratio(grid.z_capex, grid.z_total_assets)
-    grid["z_labor_cost_ratio"] = safe_ratio(grid.z_employee_cash_paid, grid.z_revenue)
+    grid["z_labor_cost_ratio"] = safe_ratio(grid.z_employee_cash_paid, grid.z_operating_revenue)
+    audit["统一营业收入口径"] = {
+        "正式期统一收入口径与原列相差一元以上": int((formal & (grid.z_operating_revenue - grid.z_revenue).abs().gt(1)).sum()),
+        "正式期由营业总收入补上的原列空值": int((formal & grid.z_revenue.isna() & grid.z_operating_revenue.notna()).sum()),
+    }
     return grid.drop(columns=conflict_checks)
 
 
-def build_controls(snapshot, source, sample, cfg, security, identities, audit):
+def annual_disclosures(snapshot, sample, security, offset):
+    raw = snapshot.annual("disclosure_date", ["ts_code", "end_date", "actual_date"], sample)
+    period = access_dates(raw.end_date)
+    dated = raw.assign(
+        stock_code=raw.ts_code.map(security.ts_to_code), year=period.dt.year,
+        _annual_public=access_dates(raw.actual_date),
+    )
+    on_time = dated._annual_public.gt(period) & dated._annual_public.le(period + pd.DateOffset(years=offset))
+    return dated.loc[on_time].groupby(KEY, as_index=False)._annual_public.min()
+
+
+def build_controls(snapshot, source, sample, cfg, security, identities, audit, supplement=()):
+    from .supplement import INDICATOR_FIELDS, STATEMENT_KEYS, annual_rd, records_for
+
+    def combined(endpoint, raw):
+        local = raw.assign(_ingested_at=pd.to_datetime(raw._ingested_at, utc=True), _supplement=False)
+        extra = records_for(supplement, endpoint, list(raw.columns))
+        return local if extra.empty else pd.concat([local, extra], ignore_index=True)
+
     grid = identities
     for endpoint, mapping in source["financial"].items():
-        keys = ["ts_code", "end_date", "ann_date", "f_ann_date", "report_type", "end_type", "update_flag", "_ingested_at"]
-        raw = snapshot.annual(endpoint, [*keys, *mapping.values()], sample)
+        raw = snapshot.annual(endpoint, [*STATEMENT_KEYS, *mapping.values(), "_ingested_at"], sample)
         audit[endpoint] = {
             "版本文件数": len(snapshot.paths[endpoint]),
             "按报告期年度记录": raw.end_date.str[:4].value_counts().sort_index().to_dict(),
         }
+        comparative = records_for(supplement, "income_comparative_rd", list(raw.columns)) if endpoint == "income" else None
+        raw = combined(endpoint, raw)
+        if comparative is not None and not comparative.empty:
+            raw = pd.concat([raw, comparative], ignore_index=True)
         raw["stock_code"] = raw.ts_code.map(security.ts_to_code).astype("string")
         raw = raw.dropna(subset="stock_code").rename(columns={column: field for field, column in mapping.items()})
         for field in mapping:
             raw[field] = numeric(raw[field])
-        chosen = select_financial(raw, endpoint, list(mapping), sample, cfg)
+        columns = [col for col in mapping if col != "z_rd_expense"]
+        if endpoint == "income":
+            expense = select_rd_expense(raw, sample, cfg)
+            grid = grid.merge(expense, on=KEY, how="left", validate="one_to_one")
+            raw = comparable_revenue(raw, identities, cfg)
+            columns.append("z_operating_revenue")
+        chosen = select_financial(raw, endpoint, columns, sample, cfg)
         grid = grid.merge(chosen, on=KEY, how="left", validate="one_to_one")
         audit[endpoint]["合资格企业及窗口内有效版本"] = grid.loc[grid[f"_{endpoint}_public"].notna()].year.value_counts().sort_index().to_dict()
+        audit[endpoint]["采用单股补采版本企业年"] = int(grid[f"_{endpoint}_supplement"].eq(True).sum())
     holders = snapshot.annual("top10_holders", ["ts_code", "end_date", "ann_date", "holder_name", "hold_amount", "hold_ratio", "_batch_id", "_ingested_at"], sample)
     audit["top10_holders"] = {
         "版本文件数": len(snapshot.paths["top10_holders"]),
         "按报告期年度记录": holders.end_date.str[:4].value_counts().sort_index().to_dict(),
     }
+    holders = combined("top10_holders", holders)
     holders["stock_code"] = holders.ts_code.map(security.ts_to_code).astype("string")
     top1, holder_audit = selected_holders(holders.dropna(subset="stock_code"), sample, cfg)
     grid = grid.merge(top1, how="left", on=KEY, validate="one_to_one")
     audit["top10_holders"].update(holder_audit)
     audit["top10_holders"]["合资格企业及窗口内有效版本"] = grid.loc[grid.z_top1_share.notna()].year.value_counts().sort_index().to_dict()
-    indicators = snapshot.annual("fina_indicator", ["ts_code", "end_date"], sample)
+    audit["top10_holders"]["采用单股补采版本企业年"] = int(grid._top1_supplement.eq(True).sum())
+    rd_endpoint = source["rd_investment"]["endpoint"]
+    indicators = snapshot.annual(rd_endpoint, [*INDICATOR_FIELDS, "_ingested_at"], sample)
+    rd = annual_rd(combined(rd_endpoint, indicators), security, sample, cfg["latest_disclosure_year_offset"])
+    grid = grid.merge(rd.rename(columns={"_supplement": "_rd_supplement"}), on=KEY, how="left", validate="one_to_one")
+    published = annual_disclosures(snapshot, sample, security, cfg["latest_disclosure_year_offset"])
+    grid = grid.merge(published, on=KEY, how="left", validate="one_to_one")
     audit["财务辅助参考"] = {
         "财务指标2013年报告期记录": int(indicators.end_date.str.startswith("2013").sum()),
         "财务指标2014年报告期记录": int(indicators.end_date.str.startswith("2014").sum()),
         "财务指标2015至2023年报告期记录": int(indicators.end_date.str[:4].between("2015", "2023").sum()),
         "公司基础快照逻辑记录": snapshot.row_counts["stock_company"],
+        "使用合资格的研发投入合计": int(grid.z_rd_investment.count()),
+        "研发投入来自补采的企业年": int(grid._rd_supplement.eq(True).sum()),
+        "研发费用来自补采的企业年": int(grid._rd_expense_supplement.eq(True).sum()),
+        "研发费用来自后期年度比较栏的企业年": int(grid._rd_expense_report_type.eq("4").sum()),
+        "正式期有可核对的实际年报披露日": int((grid.year.ge(sample["first_year"]) & grid._annual_public.notna()).sum()),
     }
     return clean_financial(grid, sample, cfg, audit)

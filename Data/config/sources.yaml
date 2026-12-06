@@ -59,6 +59,13 @@ annual_identity:
 assets:
   archive: "D102 数字化转型：无形资产占比测算数据集.zip"
   member: "数字化转型：无形资产占比测算（2007-2023年）.dta"
+  detail_member: 数字化无形资产明细.dta
+  detail_columns:
+    stock_code: 股票代码
+    year: 年份
+    _detail_name: 数字化无形资产项目
+    _detail_amount: 期末数_万元
+    _detail_total: 当期无形资产总额_万元
   documentation: "数据说明-数字化转型：无形资产占比测算数据集.docx"
   years: [2007, 2023]
   publisher: DataSeed
@@ -104,10 +111,14 @@ quant:
   project: "E:/quant"
   project_url: "https://github.com/sjyinzju/quant"
   dataset_version: 8feecdc6667931b25edecdfecd32402c7ab0329305285d0ec541393176e43e8a
-  history_status: "使用 QuantData 已有的 2013–2014 年记录。已实测三张财报的 TuShare 年度全市场接口均缺少权限，单股接口探测只用于核对历史口径。2013 年合格财报和 2014 年末股东披露在当前冻结版本中缺失。"
+  supplement: Data/supplement/tushare_annual.jsonl
+  rd_investment:
+    endpoint: fina_indicator
+    field: rd_exp
   financial:
     income:
       z_revenue: revenue
+      _income_total_revenue: total_revenue
       z_net_profit: n_income
       z_rd_expense: rd_exp
     balancesheet:
@@ -127,6 +138,7 @@ quant:
     balancesheet: "https://tushare.pro/document/2?doc_id=36"
     cashflow: "https://tushare.pro/document/2?doc_id=44"
     fina_indicator: "https://tushare.pro/document/2?doc_id=79"
+    disclosure_date: "https://tushare.pro/document/2?doc_id=162"
     top10_holders: "https://tushare.pro/document/2?doc_id=61"
     stock_company: "https://tushare.pro/document/2?doc_id=112"
   bse_references:

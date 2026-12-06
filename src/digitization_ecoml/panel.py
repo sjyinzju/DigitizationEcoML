@@ -16,7 +16,7 @@ def assemble(digital, employment, controls, fields, processing, audit):
     sample = processing["sample"]
     work = controls.merge(employment, on=KEY, how="left", validate="one_to_one", indicator="_employment_source")
     work = work.merge(digital, on=KEY, how="left", validate="one_to_one")
-    work = pd.concat([work, add_features(work, processing["dynamic"])], axis=1)
+    work = pd.concat([work, add_features(work, processing["dynamic"], processing["dynamic_disclosures"])], axis=1)
     asset_conflict = work.x_digital_assets.gt(work.z_total_assets)
     work["q_digital_asset"] = work.q_digital_asset.mask(asset_conflict, "conflict")
     quality_cols = fields.loc[fields.group.eq("Quality"), "field"].tolist()
@@ -48,12 +48,16 @@ def assemble(digital, employment, controls, fields, processing, audit):
 
 
 def build_panel(root=ROOT, raw_dir=None, quant_root=None, quant_project=None):
-    from .reporting import write_reports
+    from .modeling import modeling_config, modeling_smoke
+    from .reporting import baseline_coverage, write_reports
+    from .supplement import results
     from .validation import validate_dataset
 
     fields, sources, processing = contracts(root)
     data = root / "Data"
     raw = Path(raw_dir) if raw_dir else root / sources["raw_dir"]
+    supplement = results(root / sources["quant"]["supplement"])
+    baseline = baseline_coverage(root, processing["comparison"])
     with SoftFileLock(data / ".panel-build.lock", timeout=0), TemporaryDirectory(dir=data, prefix=".panel-build-") as tmp:
         stage = Path(tmp)
         for folder in ("processed", "final", "reports"):
@@ -72,7 +76,7 @@ def build_panel(root=ROOT, raw_dir=None, quant_root=None, quant_project=None):
             write_parquet(employment, stage / "processed/employment.parquet", fields)
             print(f"就业 {len(employment):,} 行（含历史）", flush=True)
             identities = annual_identities(raw, sources, sample, snapshot, security, digital, audit)
-            controls = build_controls(snapshot, sources["quant"], sample, processing["financial"], security, identities, audit)
+            controls = build_controls(snapshot, sources["quant"], sample, processing["financial"], security, identities, audit, supplement)
             write_parquet(controls, stage / "processed/controls.parquet", fields)
             print(f"上市资格及财务 {len(controls):,} 行（含历史）", flush=True)
 
@@ -81,7 +85,8 @@ def build_panel(root=ROOT, raw_dir=None, quant_root=None, quant_project=None):
         write_parquet(panel, stage / final, fields)
         fields.to_csv(stage / "final/data_dictionary.csv", encoding="utf-8-sig", index=False)
         checks = validate_dataset(stage, fields, sources, processing)
-        write_reports(stage, panel, fields, sources, processing, audit, measurement, checks, snapshot.version)
+        checks["modeling"] = modeling_smoke(stage, modeling_config(root))
+        write_reports(stage, panel, fields, sources, processing, audit, measurement, checks, snapshot.version, baseline, supplement)
         products = sorted(path.relative_to(stage) for path in stage.rglob("*") if path.is_file())
         products.remove(final)
         for product in [*products, final]:
