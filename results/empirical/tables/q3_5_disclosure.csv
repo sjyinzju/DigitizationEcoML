@@ -1,0 +1,12 @@
+question_id,mechanism,outcome,baseline_n_obs,n_obs,n_firms,treatment_first_fy,treatment_last_fy,n_mechanism_date_known,n_treatment_before_mechanism,n_mechanism_before_outcome,n_all_dates_in_strict_order,n_all_dates_in_strict_order_firms
+Q3.5,z_rd_investment_intensity,y_bachelor_plus_share,19620,16739,3413,2015,2021,16739,16739,16739,16739,3413
+Q3.5,z_rd_investment_intensity,y_technical_share,19574,16854,3404,2015,2021,16854,16854,16854,16854,3404
+Q3.5,z_capex_ratio,y_production_share,18711,18297,3558,2015,2021,18297,18297,18297,18297,3558
+Q3.5,z_capex_ratio,y_technical_share,19574,19144,3648,2015,2021,19144,19144,19144,19144,3648
+Q3.5,z_capex_ratio,E,20086,19639,3711,2015,2021,19639,19639,19637,19637,3711
+Q3.5,z_growth,y_employees_log_growth,20085,19523,3698,2015,2021,19523,19523,19521,19521,3698
+Q3.5,z_growth,y_sales_share,19401,18850,3615,2015,2021,18850,18850,18850,18850,3615
+Q3.5,z_labor_cost_ratio,E,20086,19644,3711,2015,2021,19644,19644,19642,19642,3711
+Q3.5,z_labor_cost_ratio,y_technical_share,19574,19145,3649,2015,2021,19145,19145,19145,19145,3649
+Q3.5,z_rd_intensity,y_bachelor_plus_share,19620,12940,3304,2017,2021,12940,12940,12940,12940,3304
+Q3.5,z_rd_intensity,y_technical_share,19574,13011,3302,2017,2021,13011,13011,13011,13011,3302

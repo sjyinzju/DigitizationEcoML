@@ -1,0 +1,13 @@
+﻿sample_id,n_start,n_obs,n_firms,n_singleton,year_min,year_max,rule
+observed_D,35513,35405,5444,316,2015,2023,就业人数与本项数字化指标有效
+observed_breadth,35513,33880,5359,376,2015,2023,就业人数与本项数字化指标有效
+observed_asset_pp,35513,30689,5129,363,2015,2023,就业人数与本项数字化指标有效
+observed_entropy,35513,35405,5444,316,2015,2023,就业人数与本项数字化指标有效
+measure_intersection,35405,29241,5046,418,2015,2023,四项数字化指标均有效
+historic_controls,35405,28500,4683,566,2015,2023,上一财年十项核心控制完整
+repeated_firms,28500,27934,4117,0,2015,2023,至少两条有效企业年度观测
+adjacent_complete,28500,23492,4113,418,2016,2023,两期完整水平样本按相邻财年精确匹配
+nonfin_nonst,28500,26470,4001,0,2015,2023,排除金融和 ST/PT 记录后保留重复企业
+panel_breadth_pair,28500,26617,3980,0,2015,2023,x_tech_breadth 与文本共同有效的重复企业
+panel_asset_pp_pair,28500,23895,3794,0,2015,2023,x_digital_asset_share 与文本共同有效的重复企业
+panel_entropy_pair,28500,27934,4117,0,2015,2023,x_dt_zhao 与文本共同有效的重复企业

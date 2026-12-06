@@ -1,0 +1,29 @@
+{
+  "code_commit": "d1382ea57d79e6738dc9eb2ab87b1d31c8844653",
+  "panel": {
+    "path": "Data/final/firm_year_panel.parquet",
+    "rows": 35513,
+    "firms": 5444,
+    "columns": 110,
+    "years": [
+      2015,
+      2023
+    ]
+  },
+  "history": {
+    "path": "Data/processed/controls.parquet",
+    "rows": 40912
+  },
+  "seed": 42,
+  "company_folds": 5,
+  "python": "3.11.9",
+  "python_packages": {
+    "numpy": "1.26.4",
+    "pandas": "2.3.3",
+    "pyarrow": "13.0.0",
+    "scipy": "1.17.1",
+    "scikit-learn": "1.8.0",
+    "matplotlib": "3.10.8"
+  },
+  "R_and_grf": "4.6.1; 2.6.1"
+}
