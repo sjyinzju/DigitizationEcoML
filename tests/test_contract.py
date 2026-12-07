@@ -19,10 +19,11 @@ def test_composite_uses_complete_panel_midranks_and_exact_neighbors():
         "q_digital_asset": ["ok", "ok", "recalculated", "conflict", "ok", "unavailable"],
     })
     result = add_composite(panel)
-    np.testing.assert_allclose(result.x_tech_score, [12.5, 50, 50, np.nan, 87.5, np.nan])
+    np.testing.assert_allclose(result.x_tech_score, [12.5, 50, 50, 87.5, 87.5, 50])
     np.testing.assert_allclose(result.x_asset_score, [12.5, 75, 37.5, np.nan, 75, np.nan])
     np.testing.assert_allclose(result[COMPOSITE], [12.5, 175 / 3, 137.5 / 3, np.nan, 250 / 3, np.nan])
     np.testing.assert_allclose(result[CHANGE], [np.nan, 175 / 3 - 12.5, np.nan, np.nan, np.nan, np.nan])
+    assert result.x_digital_no_asset.isna().equals(result[COMPOSITE].isna())
 
 
 def test_dynamic_features_respect_exact_year_and_zero_denominator():

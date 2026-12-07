@@ -226,7 +226,7 @@ def draw_groups(tables):
     d = tables["digital_groups"]
     d = d.loc[d.year.eq("all") & d.measure.eq(COMPOSITE)]
     fig, axes = canvas("按当年综合数字化程度分组的就业差异",
-                       "每年按综合指数的并列平均名次分五组，Q1 至 Q5 由低到高。"
+                       "每年按综合指数五分位分组，并列值留在同一组，Q1 至 Q5 由低到高。"
                        "\n同组汇总各年企业年，按该项就业结果计算有效样本。",
                        rows=2, cols=2, size=(11.5, 7.5), bottom=.19)
     groups = ["Q1", "Q2", "Q3", "Q4", "Q5"]

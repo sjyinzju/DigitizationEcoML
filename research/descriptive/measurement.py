@@ -19,7 +19,7 @@ def measurement_tables(panel):
     np.testing.assert_allclose(reference[COMPOSITE], reference[scores].mean(axis=1), atol=1e-12)
     np.testing.assert_allclose(reference[scores].mean(), 50, atol=1e-12)
     for raw, score in DIMENSIONS.items():
-        assert reference.groupby(raw)[score].nunique().max() == 1
+        assert panel.loc[valid[raw]].groupby(raw)[score].nunique().max() == 1
     changes = panel[scores] - previous_year(panel, scores)
     np.testing.assert_allclose(panel[CHANGE], changes.mean(axis=1, skipna=False), atol=1e-12)
     assert panel[CHANGE].notna().equals(complete & panel[LAG].notna())

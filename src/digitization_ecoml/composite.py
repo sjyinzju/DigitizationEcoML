@@ -26,13 +26,21 @@ def valid_dimensions(panel):
 
 def add_composite(panel):
     """Score on the complete formal panel, before any outcome or control filters."""
-    complete = valid_dimensions(panel).all(axis=1) & panel.year.between(2015, 2023)
-    reference = panel.loc[complete, list(DIMENSIONS)].rename(columns=DIMENSIONS)
-    scores = (reference.rank(method="average") - .5) * 100 / len(reference)
-    scores = scores.reindex(panel.index)
+    valid = valid_dimensions(panel)
+    eligible = panel.year.between(2015, 2023)
+    complete = valid.all(axis=1) & eligible
+    scores = pd.DataFrame(np.nan, index=panel.index, columns=DIMENSIONS.values())
+    for raw, score in DIMENSIONS.items():
+        reference = np.sort(panel.loc[complete, raw].to_numpy(dtype=float))
+        if reference.size:
+            observed = valid[raw] & eligible
+            values = panel.loc[observed, raw].to_numpy(dtype=float)
+            left = np.searchsorted(reference, values, side="left")
+            right = np.searchsorted(reference, values, side="right")
+            scores.loc[observed, score] = (left + .5 * (right - left)) * 100 / reference.size
     frame = panel.join(scores).assign(**{COMPOSITE: scores.mean(axis=1, skipna=False)})
     for omitted, field in OMISSIONS.items():
-        frame[field] = scores.drop(columns=omitted).mean(axis=1, skipna=False)
+        frame[field] = scores.drop(columns=omitted).mean(axis=1, skipna=False).where(complete)
     frame[LAG] = previous_year(frame, [COMPOSITE])[COMPOSITE]
     frame[CHANGE] = frame[COMPOSITE] - frame[LAG]
     return frame

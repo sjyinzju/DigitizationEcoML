@@ -222,6 +222,9 @@ def digital_groups(p, field):
     values = p[field]
     if field == "x_tech_breadth":
         return values.astype("Int8").astype("string")
+    if field == COMPOSITE:
+        annual = values.groupby(p.year).transform(lambda x: 1 + pd.qcut(x, 5, labels=False, duplicates="drop"))
+        return "Q" + annual.astype("Int8").astype("string")
     ranked = annual_bins(values.where(values.gt(0)), p.year, 5)
     return ranked.mask(values.eq(0), "0")
 

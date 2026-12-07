@@ -3,6 +3,7 @@ levels,x_text_intensity,x_text_intensity,35405,1,1
 levels,x_text_intensity,x_tech_breadth,33789,0.4838739146,0.6530950444
 levels,x_text_intensity,x_digital_asset_share,30594,0.2785147714,0.3688746766
 levels,x_text_intensity,x_dt_zhao,35405,0.9382191671,0.9784175398
+levels,x_text_intensity,x_digital_composite,29241,0.6138235835,0.8397227471
 levels,x_text_intensity,y_log_employees,35405,0.03488235551,0.1497522023
 levels,x_text_intensity,y_employees_log_growth,32516,0.01539987543,0.05284738935
 levels,x_text_intensity,y_bachelor_plus_share,34595,0.2677119836,0.2101546194
@@ -22,6 +23,7 @@ levels,x_text_intensity,z_labor_cost_ratio,34631,-0.001776742729,0.2140155224
 levels,x_tech_breadth,x_tech_breadth,33880,1,1
 levels,x_tech_breadth,x_digital_asset_share,29321,0.2925057365,0.3741595373
 levels,x_tech_breadth,x_dt_zhao,33789,0.4912022625,0.656356654
+levels,x_tech_breadth,x_digital_composite,29241,0.8391508224,0.8391911855
 levels,x_tech_breadth,y_log_employees,33880,0.1579961346,0.1454804163
 levels,x_tech_breadth,y_employees_log_growth,31050,0.03028997353,0.06035786727
 levels,x_tech_breadth,y_bachelor_plus_share,33120,0.3258160791,0.3009493344
@@ -40,6 +42,7 @@ levels,x_tech_breadth,z_capex_ratio,33175,-0.05820844005,-0.04664929381
 levels,x_tech_breadth,z_labor_cost_ratio,33179,-0.0009007233168,0.2242967381
 levels,x_digital_asset_share,x_digital_asset_share,30690,1,1
 levels,x_digital_asset_share,x_dt_zhao,30594,0.3131808037,0.3857570567
+levels,x_digital_asset_share,x_digital_composite,29241,0.5525137585,0.7198448474
 levels,x_digital_asset_share,y_log_employees,30690,-0.1011517648,-0.003849064526
 levels,x_digital_asset_share,y_employees_log_growth,28123,-0.02530213424,0.003806975984
 levels,x_digital_asset_share,y_bachelor_plus_share,30023,0.4630302546,0.3768990611
@@ -57,6 +60,7 @@ levels,x_digital_asset_share,z_rd_investment_intensity,26887,-0.002787131748,0.2
 levels,x_digital_asset_share,z_capex_ratio,30024,-0.1953024663,-0.2181508393
 levels,x_digital_asset_share,z_labor_cost_ratio,30016,-0.001647108309,0.276515638
 levels,x_dt_zhao,x_dt_zhao,35405,1,1
+levels,x_dt_zhao,x_digital_composite,29241,0.6089007588,0.8380137192
 levels,x_dt_zhao,y_log_employees,35405,0.0304878079,0.1445526021
 levels,x_dt_zhao,y_employees_log_growth,32516,0.008465741415,0.04182881714
 levels,x_dt_zhao,y_bachelor_plus_share,34595,0.3007998688,0.2344772324
@@ -73,6 +77,23 @@ levels,x_dt_zhao,z_top1_share,35361,-0.1061479837,-0.06301333736
 levels,x_dt_zhao,z_rd_investment_intensity,30817,-0.003483314135,0.2223715866
 levels,x_dt_zhao,z_capex_ratio,34610,-0.06384344429,-0.04941111052
 levels,x_dt_zhao,z_labor_cost_ratio,34631,-0.002010491295,0.2154842007
+levels,x_digital_composite,x_digital_composite,29241,1,1
+levels,x_digital_composite,y_log_employees,29241,0.1118663027,0.111919325
+levels,x_digital_composite,y_employees_log_growth,26735,0.004830563667,0.03732685675
+levels,x_digital_composite,y_bachelor_plus_share,28617,0.3971623125,0.3592251781
+levels,x_digital_composite,y_technical_share,28581,0.3846536363,0.304952041
+levels,x_digital_composite,y_production_share,27256,-0.3824362261,-0.348084665
+levels,x_digital_composite,z_size,28786,0.04557930935,0.02584994368
+levels,x_digital_composite,z_roa,25860,-0.01109946189,0.007660660878
+levels,x_digital_composite,z_leverage,28786,-0.008241598099,0.007860843809
+levels,x_digital_composite,z_growth,25956,-0.007288643414,0.007783168165
+levels,x_digital_composite,z_capital_intensity,28784,-0.3309624365,-0.3530709938
+levels,x_digital_composite,z_cashflow_ratio,28685,-0.04866897328,-0.05576299853
+levels,x_digital_composite,z_listing_age,29241,-0.09177004352,-0.1062367273
+levels,x_digital_composite,z_top1_share,29208,-0.08025508361,-0.08153540515
+levels,x_digital_composite,z_rd_investment_intensity,25898,-0.002637455861,0.2844500899
+levels,x_digital_composite,z_capex_ratio,28663,-0.1151394463,-0.1250531512
+levels,x_digital_composite,z_labor_cost_ratio,28657,-0.000970503861,0.2943495885
 levels,y_log_employees,y_log_employees,35513,1,1
 levels,y_log_employees,y_employees_log_growth,32617,0.1186521025,0.07243976503
 levels,y_log_employees,y_bachelor_plus_share,34699,-0.1367417242,-0.158724565
@@ -225,3 +246,7 @@ adjacent_change,x_dt_zhao,y_employees_log_growth,29883,0.05945944169,0.062139654
 adjacent_change,x_dt_zhao,y_bachelor_plus_share,28915,0.0227400258,-0.007604661338
 adjacent_change,x_dt_zhao,y_technical_share,28969,0.03952647938,0.02237085705
 adjacent_change,x_dt_zhao,y_production_share,27258,-0.0386948126,-0.02574351423
+adjacent_change,x_digital_composite,y_employees_log_growth,23278,0.06707175446,0.05940567463
+adjacent_change,x_digital_composite,y_bachelor_plus_share,22585,0.03895194679,0.01086870529
+adjacent_change,x_digital_composite,y_technical_share,22635,0.02023142419,0.005432617975
+adjacent_change,x_digital_composite,y_production_share,21281,-0.04097051673,-0.02397050359
