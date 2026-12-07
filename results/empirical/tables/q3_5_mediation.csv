@@ -1,0 +1,4 @@
+n_obs,n_firms,year_min,year_max,n_singleton,sample_hash,treatment_from,treatment_to,outcome,channel,outcome_unit,method,seed,status,quantity,estimate,ci_low,ci_high
+2973,955,2016,2021,0,07cbca88bc4daaf06afc,40,50,E,capex_amount,对数点×100,linear interventional g-computation; 3999 joint firm multiplier draws,42,estimated_under_assumptions,indirect,0.019345100491363877,-0.33962970790365316,0.38463208010686056
+2973,955,2016,2021,0,07cbca88bc4daaf06afc,40,50,E,capex_amount,对数点×100,linear interventional g-computation; 3999 joint firm multiplier draws,42,estimated_under_assumptions,direct,1.68721749138552,-0.053720177056731835,3.4638028531760767
+2973,955,2016,2021,0,07cbca88bc4daaf06afc,40,50,E,capex_amount,对数点×100,linear interventional g-computation; 3999 joint firm multiplier draws,42,estimated_under_assumptions,total,1.7065625918768839,-0.03895571052692874,3.525267733594309

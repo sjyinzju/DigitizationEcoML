@@ -1,0 +1,73 @@
+{
+  "code_commit": "4bca724bd7e3e49370bb61d9075676456f3dc17b",
+  "first_round_baseline_commit": "a859bb38d1bb41f233953f9644583f50c924767a",
+  "panel": {
+    "path": "Data/final/firm_year_panel.parquet",
+    "rows": 35513,
+    "firms": 5444,
+    "columns": 110,
+    "years": [
+      2015,
+      2023
+    ]
+  },
+  "measurement": {
+    "field": "x_digital_composite",
+    "source_dimensions": [
+      "x_text_intensity",
+      "x_tech_breadth",
+      "x_digital_asset_share"
+    ],
+    "weights": [
+      0.3333333333333333,
+      0.3333333333333333,
+      0.3333333333333333
+    ],
+    "reference": "all complete firm-years in 2015–2023",
+    "scoring": "100 * (count below + 0.5 * count tied) / reference size",
+    "reference_rows": 29241,
+    "reference_firms": 5046,
+    "adjacent_pairs": 23278
+  },
+  "parts": [
+    "q33",
+    "q34",
+    "q35"
+  ],
+  "execution": "formal entry executed part by part on the same frozen panel; Q3.5 staffing diagnostic calculated after the five-fold screen",
+  "history": {
+    "path": "Data/processed/controls.parquet",
+    "rows": 40912
+  },
+  "seed": 42,
+  "company_folds": 5,
+  "python": "3.11.9",
+  "python_packages": {
+    "numpy": "1.26.4",
+    "pandas": "2.3.3",
+    "pyarrow": "13.0.0",
+    "scipy": "1.17.1",
+    "scikit-learn": "1.8.0",
+    "matplotlib": "3.10.8"
+  },
+  "R_and_grf": "4.6.1; 2.6.1",
+  "baseline_manifest": "results/empirical/run_manifest.json",
+  "specification": "research_implementation.md#q33q35-深化研究的共同口径",
+  "command": "python -X utf8 -B -m research.empirical.run_empirical --part q33 --part q34 --part q35",
+  "q33_validation": {
+    "seed": 73,
+    "holdout_fraction": 0.4,
+    "unit": "firm"
+  },
+  "q33_founding_source": {
+    "dataset_version": "8feecdc6667931b25edecdfecd32402c7ab0329305285d0ec541393176e43e8a",
+    "field": "stock_company.setup_date",
+    "code_mapping": "bse_mapping"
+  },
+  "q34_validation": "deterministic firm and start-year fixed effects",
+  "q35_validation": {
+    "seed": 42,
+    "unit": "firm",
+    "multipliers": 3999
+  }
+}
