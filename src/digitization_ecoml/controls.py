@@ -13,11 +13,24 @@ from .common import (
 from .features import previous_year
 
 
+def quant_manifest(source, quant_root=None):
+    root = Path(quant_root or source["root"])
+    version_file = root / "90_metadata/manifests" / f"{source['dataset_version']}.json"
+    manifest = json.loads(version_file.read_text(encoding="utf-8-sig"))
+    paths = {
+        endpoint: [
+            (root / "10_canonical" / path.replace("\\", "/").split("/10_canonical/", 1)[1]).as_posix()
+            for path in paths
+        ]
+        for endpoint, paths in manifest["paths"].items()
+    }
+    return manifest, paths
+
+
 class QuantSnapshot:
     """Use the frozen, published Quant Parquet manifest and its DuckDB reader."""
 
     def __init__(self, connection, source, quant_root=None, quant_project=None):
-        root = Path(quant_root or source["root"])
         project = Path(quant_project or source["project"])
         sys.path.insert(0, str(project / "src"))
         from quant.data.storage.lake import parquet_sql
@@ -26,17 +39,9 @@ class QuantSnapshot:
         self.parquet_sql = parquet_sql
         self.is_a_share = is_a_share
         self.con = connection
-        version_file = root / "90_metadata/manifests" / f"{source['dataset_version']}.json"
-        manifest = json.loads(version_file.read_text(encoding="utf-8-sig"))
+        manifest, self.paths = quant_manifest(source, quant_root)
         self.version = manifest["dataset_version"]
         self.row_counts = manifest["row_counts"]
-        self.paths = {
-            endpoint: [
-                (root / "10_canonical" / path.replace("\\", "/").split("/10_canonical/", 1)[1]).as_posix()
-                for path in paths
-            ]
-            for endpoint, paths in manifest["paths"].items()
-        }
 
     def read(self, endpoint, columns, clause="", parameters=()):
         fields = ", ".join(f'"{column}"' for column in columns)

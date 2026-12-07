@@ -29,23 +29,25 @@ def rscript():
     raise FileNotFoundError("Rscript is required for Q3.3. Set DIGITIZATION_RSCRIPT.")
 
 
-def _train(sample, outcome, controls):
+def _train(sample, outcome, controls, *, treatment="D", test=None, seed=SEED):
     features = sample[list(dict.fromkeys([*controls, "year"]))].copy()
     features["year"] = features.year.astype(str)
     encoded = pd.get_dummies(features, dtype=float).astype(float)
     encoded.columns = [f"feature_{idx}" for idx in range(len(encoded.columns))]
-    payload = pd.concat([sample[["stock_code", "D"]].reset_index(drop=True),
+    payload = pd.concat([sample[["stock_code", treatment]].rename(columns={treatment: "D"}).reset_index(drop=True),
                          sample["change_" + outcome].reset_index(drop=True).rename("response"),
                          encoded.reset_index(drop=True)], axis=1)
-    _, test = next(GroupShuffleSplit(n_splits=1, test_size=.4, random_state=SEED)
-                   .split(payload, groups=payload.stock_code))
+    if test is None:
+        _, test = next(GroupShuffleSplit(n_splits=1, test_size=.4, random_state=seed)
+                       .split(payload, groups=payload.stock_code))
     payload["held_out"] = 0
     payload.loc[test, "held_out"] = 1
     script = Path(__file__).with_suffix(".R").read_text(encoding="utf-8")
     with TemporaryDirectory(prefix="digitization-forest-") as tmp:
         folder = Path(tmp)
         payload.to_csv(folder / "forest_input.csv", index=False)
-        subprocess.run([rscript(), "--vanilla", "-"], input=script, text=True, check=True, cwd=folder)
+        environment = {**os.environ, "DIGITIZATION_FOREST_SEED": str(seed)}
+        subprocess.run([rscript(), "--vanilla", "-"], input=script, text=True, check=True, cwd=folder, env=environment)
         evaluation = pd.read_csv(folder / "forest_holdout.csv")
         calibration = pd.read_csv(folder / "forest_calibration.csv")
     return test, evaluation, calibration

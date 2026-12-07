@@ -96,7 +96,14 @@ Rscript -e 'install.packages("grf", repos="https://cloud.r-project.org")'
 python -X utf8 -B -m research.empirical.run_empirical
 ```
 
-从仓库根目录运行。R 用于 Q3.3，如 `Rscript` 未加入 PATH，可用 `DIGITIZATION_RSCRIPT` 指向可执行文件。只重算某一部分时使用 `--part q1`、`--part q2`、`--part q3`、`--part nonlinearity` 或 `--part forest`，可重复传入。实证入口从完整面板重建固定参考分布，随后筛选各问题样本。[运行清单](results/empirical/run_manifest.json) 记录第一轮基线、参考样本与依赖版本。
+从仓库根目录运行。Q3.3 的诚实森林和 Q3.5 的渠道预测使用 R `grf`。如 `Rscript` 未加入 PATH，可用 `DIGITIZATION_RSCRIPT` 指向可执行文件。复用 Windows 上另装的 R 库须设置 `R_LIBS_USER`，中文目录可使用 `LC_ALL='Chinese (Simplified)_China.utf8'`。
+
+```powershell
+python -X utf8 -B -m research.empirical.run_empirical --part q33 --part q34 --part q35
+python -X utf8 -B -m research.empirical.run_empirical --part q3_baseline
+```
+
+第一条重算三题的深化结果，可以单独传入任一部分。Q3.3 的企业年龄读取 `Data/config/sources.yaml` 指定的冻结 QuantData 快照中的公司成立日期和北交所代码映射。第二条复跑三个问题的原交互、森林、期限和渠道规格，原表名与图名保持一致。`--part q1`、`--part q2`、`--part q3`、`--part nonlinearity` 和 `--part forest` 延续原入口。实证入口从完整面板重建固定参考分布，再筛选各问题样本。[深化运行清单](results/empirical/q3_deep_manifest.json) 与[基准运行清单](results/empirical/run_manifest.json) 记录样本、代码、种子及依赖版本。
 
 ## 年度口径与质量状态
 
