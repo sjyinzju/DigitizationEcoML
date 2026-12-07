@@ -50,8 +50,13 @@ train_variance_floor <- as.numeric(quantile(predict(variance_forest)$predictions
 weight <- w_residual / variance
 score <- prediction + weight * (y_residual - prediction * w_residual)
 
-train_cut <- unname(quantile(predict(forest)$predictions, c(1/3, 2/3)))
+train_prediction <- predict(forest)$predictions
+train_cut <- unname(quantile(train_prediction, c(1/3, 2/3)))
 write.csv(data.frame(score, prediction, y_hat, d_hat, variance, weight, train_variance_floor,
                      train_low = train_cut[1], train_high = train_cut[2]),
           "forest_holdout.csv", row.names = FALSE)
 write.csv(cal, "forest_calibration.csv", row.names = FALSE)
+if (Sys.getenv("DIGITIZATION_FOREST_OOB") == "1") {
+  write.csv(data.frame(prediction = train_prediction, d_hat = w_train_hat),
+            "forest_oob.csv", row.names = FALSE)
+}

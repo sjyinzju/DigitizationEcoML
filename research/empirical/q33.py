@@ -231,22 +231,32 @@ def fe_tables(data, tables):
     return output
 
 
-def forest_tables(data, tables):
-    estimates, coverage, diagnostics, calibrations = [], [], [], []
+def forest_holdout(data):
     _, holdout_idx = next(GroupShuffleSplit(n_splits=1, test_size=.4, random_state=SEED)
                           .split(data, groups=data.stock_code))
-    heldout = set(data.iloc[holdout_idx].stock_code)
+    return set(data.iloc[holdout_idx].stock_code)
+
+
+def forest_sample(data, outcome, heldout, extras):
+    controls = [*LAG_CORE, "prior_D", f"prior_{outcome}"]
+    work = complete(data, [f"change_{outcome}", TREATMENT, *controls])
+    extra = [name for name in dict.fromkeys(extras) if name not in controls]
+    flags = [f"missing_{name}" for name in extra]
+    for name, missing in zip(extra, flags):
+        work[missing] = work[name].isna().astype(int)
+        work[name] = work[name].fillna(0)
+    test = np.flatnonzero(work.stock_code.isin(heldout).to_numpy())
+    return work, test, [*controls, *extra, *flags]
+
+
+def forest_tables(data, tables):
+    estimates, coverage, diagnostics, calibrations = [], [], [], []
+    heldout = forest_holdout(data)
     for outcome in PRIMARY:
-        controls = [*LAG_CORE, "prior_D", f"prior_{outcome}"]
-        work = complete(data, [f"change_{outcome}", TREATMENT, *controls])
         extras = [f"prior_{field}" for field in ("labor", "rd", "skill", "founding")]
-        # Missing flags preserve the outcome-specific cohort; 0 is just an encoding value.
-        for name in extras:
-            work[f"missing_{name}"] = work[name].isna().astype(int)
-            work[name] = work[name].fillna(0)
-        test = np.flatnonzero(work.stock_code.isin(heldout).to_numpy())
+        work, test, features = forest_sample(data, outcome, heldout, extras)
         print(f"Q3.3 honest forest: {outcome}, {len(work):,} firm-years", flush=True)
-        _, predictions, cal = forest._train(work, outcome, [*controls, *extras, *(f"missing_{n}" for n in extras)],
+        _, predictions, cal = forest._train(work, outcome, features,
                                             treatment=TREATMENT, test=test, seed=SEED)
         sample = pd.concat([work.iloc[test].reset_index(drop=True), predictions], axis=1)
         training = work.loc[~work.stock_code.isin(heldout)]

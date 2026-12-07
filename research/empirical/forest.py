@@ -29,7 +29,7 @@ def rscript():
     raise FileNotFoundError("Rscript is required for Q3.3. Set DIGITIZATION_RSCRIPT.")
 
 
-def _train(sample, outcome, controls, *, treatment="D", test=None, seed=SEED):
+def _train(sample, outcome, controls, *, treatment="D", test=None, seed=SEED, return_oob=False):
     features = sample[list(dict.fromkeys([*controls, "year"]))].copy()
     features["year"] = features.year.astype(str)
     encoded = pd.get_dummies(features, dtype=float).astype(float)
@@ -46,10 +46,13 @@ def _train(sample, outcome, controls, *, treatment="D", test=None, seed=SEED):
     with TemporaryDirectory(prefix="digitization-forest-") as tmp:
         folder = Path(tmp)
         payload.to_csv(folder / "forest_input.csv", index=False)
-        environment = {**os.environ, "DIGITIZATION_FOREST_SEED": str(seed)}
+        environment = {**os.environ, "DIGITIZATION_FOREST_SEED": str(seed),
+                       "DIGITIZATION_FOREST_OOB": str(int(return_oob))}
         subprocess.run([rscript(), "--vanilla", "-"], input=script, text=True, check=True, cwd=folder, env=environment)
         evaluation = pd.read_csv(folder / "forest_holdout.csv")
         calibration = pd.read_csv(folder / "forest_calibration.csv")
+        if return_oob:
+            return test, evaluation, calibration, pd.read_csv(folder / "forest_oob.csv")
     return test, evaluation, calibration
 
 
