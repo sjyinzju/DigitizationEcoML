@@ -1,5 +1,6 @@
 {
-  "code_commit": "d1382ea57d79e6738dc9eb2ab87b1d31c8844653",
+  "code_commit": "324f15b56943c1dc5390673c2ddc2bb5b8406c70",
+  "first_round_baseline_commit": "a859bb38d1bb41f233953f9644583f50c924767a",
   "panel": {
     "path": "Data/final/firm_year_panel.parquet",
     "rows": 35513,
@@ -10,6 +11,32 @@
       2023
     ]
   },
+  "measurement": {
+    "field": "x_digital_composite",
+    "source_dimensions": [
+      "x_text_intensity",
+      "x_tech_breadth",
+      "x_digital_asset_share"
+    ],
+    "weights": [
+      0.3333333333333333,
+      0.3333333333333333,
+      0.3333333333333333
+    ],
+    "reference": "all complete firm-years in 2015\u20132023",
+    "scoring": "100 * (count below + 0.5 * count tied) / reference size",
+    "reference_rows": 29241,
+    "reference_firms": 5046,
+    "adjacent_pairs": 23278
+  },
+  "parts": [
+    "q1",
+    "q2",
+    "q3",
+    "nonlinearity",
+    "forest"
+  ],
+  "execution": "completed part by part from the same frozen panel",
   "history": {
     "path": "Data/processed/controls.parquet",
     "rows": 40912

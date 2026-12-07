@@ -1,0 +1,4 @@
+﻿sample_id,n_pairs,n_firms,n_ratio_rose,fraction_ratio_rose,n_ratio_rose_amount_did_not,mean_change_share_pp,mean_numerator_component_pp,mean_denominator_component_pp
+asset_fd_all,18115,3631,11547,0.6374275462,481,0.1958290533,6.961903465,-6.766074412
+asset_fd_denominator_fell,2464,1482,1930,0.7832792208,481,1.45140446,-1.73338872,3.18479318
+asset_fd_denominator_stable_or_rose,15651,3617,9617,0.6144655294,0,-0.001841242668,8.330838354,-8.332679597
