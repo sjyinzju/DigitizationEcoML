@@ -1,0 +1,85 @@
+{
+  "code_commit": "1ea8dc9b36a594f1033f2bbd3d0d5db4d818f8ce",
+  "first_round_baseline_commit": "a859bb38d1bb41f233953f9644583f50c924767a",
+  "panel": {
+    "path": "Data/final/firm_year_panel.parquet",
+    "rows": 35513,
+    "firms": 5444,
+    "columns": 110,
+    "years": [
+      2015,
+      2023
+    ]
+  },
+  "measurement": {
+    "field": "x_digital_composite",
+    "source_dimensions": [
+      "x_text_intensity",
+      "x_tech_breadth",
+      "x_digital_asset_share"
+    ],
+    "weights": [
+      0.3333333333333333,
+      0.3333333333333333,
+      0.3333333333333333
+    ],
+    "reference": "all complete firm-years in 2015–2023",
+    "scoring": "100 * (count below + 0.5 * count tied) / reference size",
+    "reference_rows": 29241,
+    "reference_firms": 5046,
+    "adjacent_pairs": 23278
+  },
+  "parts": [
+    "q33_profiles",
+    "q35_discovery",
+    "q35_mediation"
+  ],
+  "execution": "Q3.3 formal profile entry, followed by a complete combined Q3.5 discovery and mediation entry on the same frozen panel",
+  "history": {
+    "path": "Data/processed/controls.parquet",
+    "rows": 40912
+  },
+  "seed": 42,
+  "company_folds": 5,
+  "python": "3.11.9",
+  "python_packages": {
+    "numpy": "1.26.4",
+    "pandas": "2.3.3",
+    "pyarrow": "13.0.0",
+    "scipy": "1.17.1",
+    "scikit-learn": "1.8.0",
+    "matplotlib": "3.10.8"
+  },
+  "R_and_grf": "4.6.1; 2.6.1",
+  "q33_founding_source": {
+    "dataset_version": "8feecdc6667931b25edecdfecd32402c7ab0329305285d0ec541393176e43e8a",
+    "field": "stock_company.setup_date",
+    "code_mapping": "bse_mapping"
+  },
+  "previous_manifest": "results/empirical/q3_deep_manifest.json",
+  "specification": "research_implementation.md#第四轮企业画像与机制发现",
+  "command": "python -X utf8 -B -m research.empirical.run_empirical --part q33_profiles --part q35_discovery --part q35_mediation",
+  "q33_profiles_validation": {
+    "seed": 73,
+    "holdout_fraction": 0.4,
+    "unit": "firm"
+  },
+  "q35_discovery_validation": {
+    "split_seed": 137,
+    "forest_seed": 42,
+    "holdout_fraction": 0.35,
+    "training_folds": 5,
+    "unit": "firm"
+  },
+  "q35_mediation_validation": {
+    "split": "same as q35_discovery",
+    "forest_seeds": [
+      42,
+      43,
+      44,
+      45
+    ],
+    "draws_from_mediator_distribution": 48,
+    "inference": "firm-clustered conditional on fitted forests"
+  }
+}
