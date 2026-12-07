@@ -2,10 +2,27 @@ import numpy as np
 import pandas as pd
 
 from digitization_ecoml.common import contracts
+from digitization_ecoml.composite import CHANGE, COMPOSITE, add_composite
 from digitization_ecoml.controls import comparable_revenue, select_financial, select_rd_expense, selected_holders
 from digitization_ecoml.employment import reconcile_group
 from digitization_ecoml.features import add_features
 from digitization_ecoml.modeling import TrainingQuantileClip
+
+
+def test_composite_uses_complete_panel_midranks_and_exact_neighbors():
+    panel = pd.DataFrame({
+        "stock_code": ["000001"] * 4 + ["000002"] * 2,
+        "year": [2015, 2016, 2018, 2019, 2015, 2016],
+        "x_text_intensity": [0, .1, .1, .2, .2, .1],
+        "x_tech_breadth": [0, 1, 1, 2, 2, 1],
+        "x_digital_asset_share": [0, .2, .1, .1, .2, np.nan],
+        "q_digital_asset": ["ok", "ok", "recalculated", "conflict", "ok", "unavailable"],
+    })
+    result = add_composite(panel)
+    np.testing.assert_allclose(result.x_tech_score, [12.5, 50, 50, np.nan, 87.5, np.nan])
+    np.testing.assert_allclose(result.x_asset_score, [12.5, 75, 37.5, np.nan, 75, np.nan])
+    np.testing.assert_allclose(result[COMPOSITE], [12.5, 175 / 3, 137.5 / 3, np.nan, 250 / 3, np.nan])
+    np.testing.assert_allclose(result[CHANGE], [np.nan, 175 / 3 - 12.5, np.nan, np.nan, np.nan, np.nan])
 
 
 def test_dynamic_features_respect_exact_year_and_zero_denominator():

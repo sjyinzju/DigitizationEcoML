@@ -9,9 +9,11 @@ from tempfile import TemporaryDirectory
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src"))
 
 from digitization_ecoml.common import ROOT, contracts, require_unique
+from digitization_ecoml.composite import CHANGE, COMPOSITE, DIMENSIONS, LAG, add_composite
 from digitization_ecoml.modeling import modeling_config, modeling_inputs
 
 from analysis import annual_trends, describe, explore, first_differences, prepare, sample_tables
+from measurement import measurement_tables
 from readiness import feasibility
 
 
@@ -26,11 +28,14 @@ def main():
     sample = processing["sample"]
     assert set(formal.year) == set(range(sample["first_year"], sample["last_year"] + 1))
 
-    panel = prepare(formal)
+    panel = prepare(add_composite(formal))
+    columns = ["stock_code", "year", *DIMENSIONS, *DIMENSIONS.values(), COMPOSITE, LAG, CHANGE]
+    panel[columns].to_parquet(ROOT / "Data/final/digital_composite.parquet", index=False)
     tech = processing["digital"]["technology_dimensions"]
     text_dimensions = processing["digital"]["text_dimensions"]
     changes = first_differences(panel)
     tables = sample_tables(panel)
+    tables.update(measurement_tables(panel))
     tables["descriptive_statistics"] = describe(panel, fields.set_index("field"), tech, config["controls"]["core"])
     tables.update(annual_trends(panel, tech))
     tables.update(explore(panel, changes))

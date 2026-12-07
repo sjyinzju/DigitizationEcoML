@@ -2,10 +2,11 @@ import numpy as np
 import pandas as pd
 
 from digitization_ecoml.common import KEY, safe_ratio
+from digitization_ecoml.composite import COMPOSITE
 from digitization_ecoml.features import previous_year
 
 
-DIGITAL = ["x_text_intensity", "x_tech_breadth", "x_digital_asset_share", "x_dt_zhao"]
+DIGITAL = ["x_text_intensity", "x_tech_breadth", "x_digital_asset_share", "x_dt_zhao", COMPOSITE]
 TEXT = DIGITAL[0]
 TEXT_DIRECTIONS = ["x_dta", "x_ibm", "x_im", "x_mis"]
 CORE_Y = ["y_employees_log_growth", "y_bachelor_plus_share", "y_technical_share", "y_production_share"]
@@ -120,6 +121,7 @@ def variation(frame, field):
 
 def variable_info(field, dictionary):
     derived = {
+        COMPOSITE: ("X", "三维等权数字化指数", "指数点"),
         "y_log_employees": ("Y", "员工总人数自然对数", "对数人"),
         "y_bachelor_plus": ("Y", "本科及以上员工人数", "人"),
     }
@@ -271,18 +273,19 @@ def explore(p, differences):
         selected = change[CORE_Y].assign(**{x: differences[x]})
         correlations.extend(row for row in correlation_rows(selected, [x, *CORE_Y], "adjacent_change")
                             if row["left"] == x and row["right"] != x)
-    bins = pd.Series(pd.NA, index=p.index, dtype="string")
-    delta = change[TEXT]
-    bins.loc[delta.eq(0)] = "0"
-    for eligible, sign in [(delta.lt(0), "N"), (delta.gt(0), "P")]:
-        bins.loc[eligible] = pd.cut(delta.loc[eligible].rank(method="average", pct=True), np.linspace(0, 1, 5),
-                                    labels=[f"{sign}{i}" for i in range(1, 5)]).astype("string")
     binned = []
-    for outcome in CORE_Y:
-        for group, g in change.loc[change[outcome].notna()].groupby(bins):
-            binned.append({"group": group, "outcome": outcome, "n": len(g),
-                           "median_digital_change": g[TEXT].median(), "mean_outcome_change": g[outcome].mean(),
-                           "median_outcome_change": g[outcome].median()})
+    for field in (TEXT, COMPOSITE):
+        delta = differences[field]
+        bins = pd.Series(pd.NA, index=p.index, dtype="string")
+        bins.loc[delta.abs().le(1e-12)] = "0"
+        for eligible, sign in [(delta.lt(-1e-12), "N"), (delta.gt(1e-12), "P")]:
+            bins.loc[eligible] = pd.cut(delta.loc[eligible].rank(method="average", pct=True), np.linspace(0, 1, 5),
+                                        labels=[f"{sign}{i}" for i in range(1, 5)]).astype("string")
+        for outcome in CORE_Y:
+            for group, g in change.loc[change[outcome].notna()].groupby(bins):
+                binned.append({"measure": field, "group": group, "outcome": outcome, "n": len(g),
+                               "median_digital_change": delta.loc[g.index].median(), "mean_outcome_change": g[outcome].mean(),
+                               "median_outcome_change": g[outcome].median()})
     slices = []
     for dimension in ["sector", "size_group", "capital_group"]:
         for group, g in p.groupby(dimension):

@@ -2,6 +2,7 @@ import numpy as np
 import pandas as pd
 
 from digitization_ecoml.common import safe_ratio
+from digitization_ecoml.composite import COMPOSITE
 from digitization_ecoml.features import previous_year
 from digitization_ecoml.modeling import build_design, company_folds, preprocessor
 
@@ -110,7 +111,7 @@ def continuous_support(p, moderators, complete):
     dimensions = {"all": pd.Series("all", index=p.index), "year": p.year, **moderators}
     for dimension, groups in dimensions.items():
         for group, sub in p.groupby(groups):
-            for field in [TEXT, "x_digital_asset_share", "x_dt_zhao"]:
+            for field in [COMPOSITE, TEXT, "x_digital_asset_share", "x_dt_zhao"]:
                 valid = sub.loc[sub[field].notna()]
                 x = valid[field]
                 show = len(valid) >= MIN_VALUE_GROUP
@@ -143,7 +144,7 @@ def horizon_samples(p, next1, next2, treatment_public, prior):
                 field = "y_log_employees" if outcome == CORE_Y[0] else outcome
                 base = log_initial if outcome == CORE_Y[0] else initial[outcome]
                 ys = [p[field] - base, (next1[field] - base).where(h1), (next2[field] - base).where(h1 & h2)]
-            anchor = p[TEXT].notna() & p[outcome].notna()
+            anchor = p[COMPOSITE].notna() & p[outcome].notna()
             common = anchor & pd.concat(ys, axis=1).notna().all(axis=1)
             for h, values in enumerate(ys):
                 available = anchor & values.notna()
@@ -180,22 +181,22 @@ def research_samples(p, tech, text_dimensions, diff, prior, earlier, current, pr
         record("Q1.3", "adjacent_first_difference", f"Δ{x}", CORE_Y[0], pair)
     record("Q1.2", "three_source_intersection", "+".join(DIGITAL[:3]), "y_log_employees",
            valid_inputs(p, [*DIGITAL[:3], "y_log_employees"]))
-    for question, fields in [("Q2.1", ["y_bachelor_plus", *EDUCATION[:-1]]), ("Q2.2", OCCUPATION[:-1])]:
+    for question, fields in [("Q2.1", ["y_bachelor_plus", *EDUCATION]), ("Q2.2", OCCUPATION)]:
         for field in fields:
             for y in (field, f"{field}_share"):
-                record(question, "level", TEXT, y, valid_inputs(p, [TEXT, y]))
-            record("Q2.3", "adjacent_count_and_share", f"Δ{TEXT}", f"Δ{field}+Δ{field}_share",
-                   valid_inputs(diff, [TEXT, field, f"{field}_share"]))
+                record(question, "level", COMPOSITE, y, valid_inputs(p, [COMPOSITE, y]))
+            record("Q2.3", "adjacent_count_and_share", f"Δ{COMPOSITE}", f"Δ{field}+Δ{field}_share",
+                   valid_inputs(diff, [COMPOSITE, field, f"{field}_share"]))
     for family in ["education", "occupation"]:
         k = f"closed_{family}"
         quality = f"q_{family}"
-        closed = p[k] & prev[k].eq(True) & diff[TEXT].notna()
+        closed = p[k] & prev[k].eq(True) & diff[COMPOSITE].notna()
         y = f"Δy_employees + 闭合{family}"
-        record("Q2.4", "closed_adjacent", f"Δ{TEXT}", y, closed)
-        record("Q2.4", "neither_year_recovered", f"Δ{TEXT}", y,
+        record("Q2.4", "closed_adjacent", f"Δ{COMPOSITE}", y, closed)
+        record("Q2.4", "neither_year_recovered", f"Δ{COMPOSITE}", y,
                closed & p[quality].ne("recovered") & prev[quality].ne("recovered"))
     for y in ["y_log_employees", *CORE_Y]:
-        for x in (TEXT, "x_digital_asset_share"):
+        for x in (COMPOSITE, TEXT, "x_digital_asset_share"):
             record("Q3.1", "continuous", x, y, valid_inputs(p, [x, y]))
     for y in CORE_Y:
         for x in [*tech, *text_dimensions]:
@@ -203,25 +204,25 @@ def research_samples(p, tech, text_dimensions, diff, prior, earlier, current, pr
         for start, end in [(0, 0), (0, 1)]:
             record("Q3.2", f"ai_risk_{start}{end}", "x_ai_new_adoption", y,
                    risk_set & p.x_ai.eq(end) & p[y].notna())
-        anchor = valid_inputs(p, [TEXT, y])
+        anchor = valid_inputs(p, [COMPOSITE, y])
         for modifier, levels in moderators.items():
-            record("Q3.3", modifier, TEXT, y, anchor & levels.ne("未知"))
+            record("Q3.3", modifier, COMPOSITE, y, anchor & prev[COMPOSITE].notna() & levels.ne("未知"))
         for h, source in enumerate([p, next1, next2]):
             available = anchor & source[y].notna()
             if h == 2:
                 available &= next1.observed.eq(True)
-            record("Q3.4", f"Y_t_plus_{h}", TEXT, y, available)
-        record("Q3.4", "common_h0_h1_h2", TEXT, y, anchor & next1[y].notna() & next2[y].notna())
+            record("Q3.4", f"Y_t_plus_{h}", COMPOSITE, y, available)
+        record("Q3.4", "common_h0_h1_h2", COMPOSITE, y, anchor & next1[y].notna() & next2[y].notna())
         for mechanism in MECHANISMS:
-            record("Q3.5", f"same_year_with_{mechanism}", TEXT, y, anchor & p[mechanism].notna())
-            record("Q3.5", f"M_t_plus_1_Y_t_plus_2_{mechanism}", TEXT, y,
-                   p[TEXT].notna() & next1[mechanism].notna() & next2[y].notna())
+            record("Q3.5", f"same_year_with_{mechanism}", COMPOSITE, y, anchor & p[mechanism].notna())
+            record("Q3.5", f"M_t_plus_1_Y_t_plus_2_{mechanism}", COMPOSITE, y,
+                   p[COMPOSITE].notna() & next1[mechanism].notna() & next2[y].notna())
     return pd.DataFrame(records)
 
 
 def coverage_selection(p, prior):
     metrics = {field: p[field].notna() for field in [
-        TEXT, "x_digital_asset_share", "z_rd_investment_intensity", "z_rd_intensity", "y_bachelor_plus_share",
+        COMPOSITE, TEXT, "x_digital_asset_share", "z_rd_investment_intensity", "z_rd_intensity", "y_bachelor_plus_share",
         "y_postgraduate_share", "y_highschool_below_share", "y_technical_share", "y_production_share",
     ]}
     metrics["complete_lag_controls"] = prior
@@ -302,10 +303,10 @@ def identities_and_tails(p, tech, text_dimensions):
 def entry_diagnostics(p, history, config, risk_set):
     rows = []
     cases = [
-        ("same_year_ols", "y_employees", "text", "same_year", "association", "ols"),
-        ("same_year_fe", "y_technical_share", "text", "same_year", "association", "fixed_effects"),
+        ("same_year_ols", "y_employees", "composite", "same_year", "association", "ols"),
+        ("same_year_fe", "y_technical_share", "composite", "same_year", "association", "fixed_effects"),
         ("one_year_past_text_forecast", "y_technical_share", "text", "lagged", "prediction", "lasso"),
-        ("pre_year_dml_default", "y_bachelor_plus_share", "text", "same_year", "causal", "dml"),
+        ("pre_year_dml_default", "y_bachelor_plus_share", "composite", "same_year", "causal", "dml"),
         ("new_ai_risk", "y_employees_log_growth", "ai_adoption", "change", "causal", "causal_forest"),
     ]
     risk_keys = pd.MultiIndex.from_frame(p.loc[risk_set, ["stock_code", "year"]])
@@ -348,7 +349,7 @@ def feasibility(p, history, differences, config, tech, text_dimensions):
     time = []
     for outcome in CORE_Y:
         for year, g in [("all", p), *p.groupby("year")]:
-            x, last = g[TEXT].notna(), lag_contract.loc[g.index, TEXT].notna()
+            x, last = g[COMPOSITE].notna(), lag_contract.loc[g.index, COMPOSITE].notna()
             y = g[outcome].notna()
             dy = differences.loc[g.index, "y_log_employees" if outcome == CORE_Y[0] else outcome].notna()
             dz = prior.loc[g.index]
@@ -364,8 +365,8 @@ def feasibility(p, history, differences, config, tech, text_dimensions):
     identities, tails = identities_and_tails(p, tech, text_dimensions)
     timing_tip = pd.DataFrame([{
         "first_year": years[0], "last_year": years[1], "current_z_complete": int(current.sum()),
-        "prior_z_complete": int(prior.sum()), "main_text_n": p[TEXT].count(),
-        "main_text_with_report_date": (p[TEXT].notna() & dated.notna()).sum(),
+        "prior_z_complete": int(prior.sum()), "main_composite_n": p[COMPOSITE].count(),
+        "main_composite_with_report_date": (p[COMPOSITE].notna() & dated.notna()).sum(),
         "formal_ai_known_pairs": int(known_ai.sum()), "formal_ai_risk_rows": int(risk.sum()),
         "formal_ai_positive_prior_excluded": int((known_ai & ~risk).sum()),
     }])

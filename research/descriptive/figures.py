@@ -7,6 +7,7 @@ from matplotlib import font_manager
 from matplotlib.ticker import FuncFormatter
 import numpy as np
 
+from digitization_ecoml.composite import COMPOSITE
 from analysis import CORE_Y, DIGITAL, EDUCATION, OCCUPATION, TEXT
 
 
@@ -223,21 +224,21 @@ def draw_closed(tables):
 
 def draw_groups(tables):
     d = tables["digital_groups"]
-    d = d.loc[d.year.eq("all") & d.measure.eq(TEXT)]
-    fig, axes = canvas("按当年文本数字化程度分组的就业差异",
-                       "每年对正值按并列平均名次分五组，Q1 至 Q5 由低到高。零提及单列。"
+    d = d.loc[d.year.eq("all") & d.measure.eq(COMPOSITE)]
+    fig, axes = canvas("按当年综合数字化程度分组的就业差异",
+                       "每年按综合指数的并列平均名次分五组，Q1 至 Q5 由低到高。"
                        "\n同组汇总各年企业年，按该项就业结果计算有效样本。",
                        rows=2, cols=2, size=(11.5, 7.5), bottom=.19)
-    groups = ["0", "Q1", "Q2", "Q3", "Q4", "Q5"]
+    groups = ["Q1", "Q2", "Q3", "Q4", "Q5"]
     for ax, y in zip(axes, ["y_employees", *CORE_Y[1:]]):
         s = d.loc[d.outcome.eq(y)].set_index("group").reindex(groups)
         scale = 1 if y == "y_employees" else 100
         v = s["median" if scale == 1 else "mean"] * scale
-        ax.scatter(np.arange(6), v, color=[ORANGE, *[TEAL] * 5], s=40, zorder=3)
-        ax.plot(np.arange(1, 6), v.iloc[1:], color=TEAL, linewidth=1.55)
+        ax.scatter(np.arange(5), v, color=TEAL, s=40, zorder=3)
+        ax.plot(np.arange(5), v, color=TEAL, linewidth=1.55)
         ax.set_title(OUTCOME_LABELS[y], loc="left")
         ax.set_ylabel("公司中位数（人）" if scale == 1 else "公司均值（%）")
-        ax.set_xticks(range(6), ["零值", *groups[1:]])
+        ax.set_xticks(range(5), groups)
         ax.grid(axis="y")
         if scale != 1:
             ax.yaxis.set_major_formatter(PERCENT)
@@ -246,7 +247,7 @@ def draw_groups(tables):
 
 def draw_correlations(tables):
     fields = [*DIGITAL, "y_log_employees", *CORE_Y, "z_size", "z_capital_intensity"]
-    labels = ["年报文本", "技术广度", "数字资产", "熵值指数", "就业对数", "就业对数增长",
+    labels = ["年报文本", "技术广度", "数字资产", "熵值指数", "综合指数", "就业对数", "就业对数增长",
               "本科及以上", "技术占比", "生产占比", "资产规模", "资本密集度"]
     d = tables["correlations"].query("context == 'levels'").set_index(["left", "right"])
     matrix = np.full((len(fields), len(fields)), np.nan)
@@ -274,8 +275,9 @@ def draw_correlations(tables):
 
 def draw_changes(tables):
     d = tables["binned_changes"]
+    d = d.loc[d.measure.eq(COMPOSITE)]
     fig, axes = canvas("同一企业的相邻年度变化",
-                       "按年报文本强度变化的正负各分四组，零变化单列。横轴为组内变化中位数。"
+                       "按综合指数变化的正负各分四组，零变化单列。横轴为组内变化中位数。"
                        "\n纵轴为相同有效样本的就业变化均值。企业年度等权。",
                        rows=2, cols=2, size=(11.5, 7.7), bottom=.20)
     for ax, y in zip(axes, CORE_Y):
@@ -283,11 +285,11 @@ def draw_changes(tables):
         zero = s.group.eq("0")
         ax.axvline(0, color=GRID, linewidth=.85)
         ax.axhline(0, color=INK, linewidth=.65)
-        ax.scatter(s.median_digital_change * 1e4, 100 * s.mean_outcome_change,
+        ax.scatter(s.median_digital_change, 100 * s.mean_outcome_change,
                    color=np.where(zero, ORANGE, TEAL), s=38, zorder=3)
         ax.set_title(OUTCOME_LABELS[y], loc="left")
         ax.set_ylabel("对数差×100" if y == CORE_Y[0] else "年度变化（百分点）")
-        ax.set_xlabel("文本强度年度变化（次/万字）")
+        ax.set_xlabel("综合指数年度变化（指数点）")
         ax.grid(axis="y")
     return fig
 
@@ -341,7 +343,7 @@ def draw_transitions(tables, tech):
 def draw_horizons(tables):
     d = tables["horizon_support"].query("metric == 'annual_or_level'")
     fig, (spans, common) = canvas("未来结果的可用样本随跨度缩小",
-                                  "使用当年数字化文本、处理前财年完整核心控制和指定的结果。"
+                                  "使用当年综合指数、处理前财年完整核心控制和指定的结果。"
                                   "\n基期结果也须有效，未来两年需有中间年。共同样本要求三个结果时期均有效。",
                                   size=(11.5, 5.4))
     for y, color in zip(CORE_Y, PALETTE):
@@ -365,6 +367,24 @@ def draw_horizons(tables):
     return fig
 
 
+def draw_composite(p, tables):
+    d = tables["digital_trends"].loc[lambda t: t.field.eq(COMPOSITE)]
+    fig, (distribution, trend) = canvas("三维等权数字化指数的分布与年度趋势",
+                                        "分布以三个维度共同有效的企业年度为分母。年度均值对照九年均有效的固定企业。")
+    score = p[COMPOSITE].dropna()
+    distribution.hist(score, bins=np.arange(0, 105, 5), weights=np.full(len(score), 100 / len(score)), color=TEAL)
+    distribution.set(xlabel="综合数字化指数（点）", ylabel="企业年度占比（%）", title=f"参考样本（{len(score):,} 条）")
+    distribution.grid(axis="y")
+    for cohort, color, label, linestyle in [("all", TEAL, "各年有效企业", "-"),
+                                            ("fixed", ORANGE, "连续九年有效企业", "--")]:
+        data = d.loc[d.cohort.eq(cohort)]
+        plot_line(trend, data, data["mean"], color=color, label=label, style=linestyle)
+    trend.set(ylabel="综合数字化指数均值（点）", title="固定参考分布下的年度位置")
+    year_axis(trend, d.year.unique())
+    trend.legend()
+    return fig
+
+
 def make_figures(p, tables, tech, destination):
     set_style()
     figures = [
@@ -382,6 +402,7 @@ def make_figures(p, tables, tech, destination):
         ("12_employment_decomposition", draw_decomposition, (tables,)),
         ("13_technology_transitions", draw_transitions, (tables, tech)),
         ("14_horizon_support", draw_horizons, (tables,)),
+        ("15_composite_measurement", draw_composite, (p, tables)),
     ]
     for name, draw, args in figures:
         fig = draw(*args)

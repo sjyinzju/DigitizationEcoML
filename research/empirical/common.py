@@ -12,6 +12,7 @@ from sklearn.model_selection import GridSearchCV, GroupKFold
 from sklearn.pipeline import make_pipeline
 
 from digitization_ecoml.modeling import company_folds, preprocessor
+from digitization_ecoml.composite import COMPOSITE, add_composite
 
 
 KEY = ["stock_code", "year"]
@@ -24,8 +25,9 @@ SEED = 42
 
 
 def prepare(panel, history, config):
-    frame = panel.copy()
-    frame["D"] = frame.x_text_intensity * 10_000
+    frame = add_composite(panel)
+    frame["D"] = frame[COMPOSITE]
+    frame["D_text"] = frame.x_text_intensity * 10_000
     frame["E"] = np.log(frame.y_employees.where(frame.y_employees.gt(0)).astype(float))
     fields = config["controls"]["core"]
     historical = history[KEY + fields + ["_annual_public", "q_financial"]].copy()

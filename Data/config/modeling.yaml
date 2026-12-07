@@ -11,6 +11,7 @@ outcomes:
                   y_finance_share, y_sales_share, y_job_other_share]
 
 digitization:
+  composite: {same_year: x_digital_composite, lagged: x_digital_composite_lag1, change: x_digital_composite_change}
   text: {same_year: x_text_intensity, lagged: x_text_intensity_lag1, change: x_text_intensity_change}
   technology: {same_year: x_tech_breadth, lagged: x_tech_breadth_lag1, change: x_tech_breadth_change}
   asset_share: {same_year: x_digital_asset_share, lagged: x_digital_asset_share_lag1, change: x_digital_asset_share_change}
@@ -72,6 +73,7 @@ restrictions:
   uses_current_employment: [z_labor_cost_per_employee, z_capital_per_employee]
   pre_treatment_exclusions: [z_report_chars]
   deterministic_inputs:
+    x_digital_composite: [x_text_score, x_tech_score, x_asset_score]
     x_tech_breadth: [x_bigdata, x_ai, x_mobile, x_cloud, x_iot, x_blockchain]
     x_text_intensity: [x_dta, x_ibm, x_im, x_mis]
     x_text_diversity: [x_dta, x_ibm, x_im, x_mis]

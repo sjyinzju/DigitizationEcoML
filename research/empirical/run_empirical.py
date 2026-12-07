@@ -15,6 +15,7 @@ os.environ.setdefault("MPLBACKEND", "Agg")
 import matplotlib.pyplot as plt
 from matplotlib.font_manager import fontManager
 
+from digitization_ecoml.composite import CHANGE, COMPOSITE, DIMENSIONS
 from digitization_ecoml.modeling import modeling_config, modeling_inputs
 from . import forest, nonlinearity, q1, q2, q3
 from .common import SEED, prepare
@@ -22,6 +23,7 @@ from .common import SEED, prepare
 
 ROOT = Path(__file__).resolve().parents[2]
 OUTPUT = ROOT / "results/empirical"
+FIRST_ROUND = "a859bb38d1bb41f233953f9644583f50c924767a"
 
 
 def set_plot_font():
@@ -54,10 +56,10 @@ def main():
         else:
             {"q1": q1, "q2": q2, "q3": q3}[part].run(panel, history, config, tables, figures)
     if not args.part:
-        write_manifest(raw, history, config)
+        write_manifest(raw, history, config, panel)
 
 
-def write_manifest(panel, history, config):
+def write_manifest(panel, history, config, prepared):
     """Record the full-run inputs and actual dependency versions, with no row-level data."""
     head = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
     version_r = subprocess.check_output(
@@ -67,9 +69,17 @@ def write_manifest(panel, history, config):
     ).strip()
     manifest = {
         "code_commit": head,
+        "first_round_baseline_commit": FIRST_ROUND,
         "panel": {"path": "Data/final/firm_year_panel.parquet", "rows": len(panel),
                   "firms": int(panel.stock_code.nunique()), "columns": len(panel.columns),
                   "years": [int(panel.year.min()), int(panel.year.max())]},
+        "measurement": {"field": COMPOSITE, "source_dimensions": list(DIMENSIONS),
+                        "weights": [1 / 3] * 3, "reference": "all complete firm-years in 2015–2023",
+                        "scoring": "100 * (count below + 0.5 * count tied) / reference size",
+                        "reference_rows": int(prepared[COMPOSITE].count()),
+                        "reference_firms": int(prepared.loc[prepared[COMPOSITE].notna(), "stock_code"].nunique()),
+                        "adjacent_pairs": int(prepared[CHANGE].count())},
+        "parts": ["q1", "q2", "q3", "nonlinearity", "forest"],
         "history": {"path": "Data/processed/controls.parquet", "rows": len(history)},
         "seed": SEED,
         "company_folds": config["validation_split"]["retrospective_group_folds"],
