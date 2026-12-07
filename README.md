@@ -67,9 +67,10 @@ x_test = transform.transform(x.iloc[test])
 
 ```python
 import pandas as pd
+from digitization_ecoml.composite import add_composite
 
-panel = pd.read_parquet("Data/final/firm_year_panel.parquet")
-columns = ["stock_code", "year", "x_text_intensity", "y_technical_share", "z_size_lag1"]
+panel = add_composite(pd.read_parquet("Data/final/firm_year_panel.parquet"))
+columns = ["stock_code", "year", "x_digital_composite", "y_technical_share", "z_size_lag1"]
 sample = panel[columns].dropna()
 ```
 
@@ -82,7 +83,7 @@ python -m pip install -e ".[descriptive]"
 python -X utf8 -B research/descriptive/run_descriptive.py
 ```
 
-脚本重算 D1–D5，生成 29 张汇总表和 14 张可用于展示的高分辨率图。使用 `--tables-only` 可只刷新汇总表。项目提供 [描述性分析报告](results/descriptive/report.md)、[12 个子问题的建模准备报告](results/descriptive/modeling_readiness.md)、[文献核查](results/descriptive/literature.md)、[统计表目录](results/descriptive/tables) 和 [图表目录](results/descriptive/figures)。描述性样本保留金融和 ST/PT 企业，以问题所需字段的有效性筛选。
+脚本重算 D1–D5，生成 33 张汇总表、15 张高分辨率图，并更新本地 `Data/final/digital_composite.parquet`。使用 `--tables-only` 可跳过绘图。项目提供 [描述性分析报告](results/descriptive/report.md)、[12 个子问题的建模准备报告](results/descriptive/modeling_readiness.md)、[文献核查](results/descriptive/literature.md)、[统计表目录](results/descriptive/tables) 和 [图表目录](results/descriptive/figures)。描述性样本保留金融和 ST/PT 企业，以问题所需字段的有效性筛选。
 
 ## 正式实证研究
 
@@ -94,7 +95,7 @@ Rscript -e 'install.packages("grf", repos="https://cloud.r-project.org")'
 python -X utf8 -B -m research.empirical.run_empirical
 ```
 
-从仓库根目录运行。R 仅用于 Q3.3，如 `Rscript` 未加入 PATH，可用 `DIGITIZATION_RSCRIPT` 指向其可执行文件。只重算某一部分时使用 `--part q1`、`--part q2`、`--part q3`、`--part nonlinearity` 或 `--part forest`，可重复传入。Q1.1 分组图复用 D4 汇总表，请保留已提交的描述性结果。完整运行记录 [数据与依赖版本](results/empirical/run_manifest.json)。
+从仓库根目录运行。R 用于 Q3.3，如 `Rscript` 未加入 PATH，可用 `DIGITIZATION_RSCRIPT` 指向可执行文件。只重算某一部分时使用 `--part q1`、`--part q2`、`--part q3`、`--part nonlinearity` 或 `--part forest`，可重复传入。实证入口从完整面板重建固定参考分布，随后筛选各问题样本。[运行清单](results/empirical/run_manifest.json) 记录第一轮基线、参考样本与依赖版本。
 
 ## 年度口径与质量状态
 

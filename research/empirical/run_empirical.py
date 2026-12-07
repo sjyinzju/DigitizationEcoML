@@ -59,8 +59,8 @@ def main():
         write_manifest(raw, history, config, panel)
 
 
-def write_manifest(panel, history, config, prepared):
-    """Record the full-run inputs and actual dependency versions, with no row-level data."""
+def write_manifest(panel, history, config, prepared, *, execution="single invocation"):
+    """Record completed parts, inputs and actual dependency versions."""
     head = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
     version_r = subprocess.check_output(
         [forest.rscript(), "--vanilla", "-e",
@@ -80,6 +80,7 @@ def write_manifest(panel, history, config, prepared):
                         "reference_firms": int(prepared.loc[prepared[COMPOSITE].notna(), "stock_code"].nunique()),
                         "adjacent_pairs": int(prepared[CHANGE].count())},
         "parts": ["q1", "q2", "q3", "nonlinearity", "forest"],
+        "execution": execution,
         "history": {"path": "Data/processed/controls.parquet", "rows": len(history)},
         "seed": SEED,
         "company_folds": config["validation_split"]["retrospective_group_folds"],

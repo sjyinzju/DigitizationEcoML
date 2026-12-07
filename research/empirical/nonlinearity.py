@@ -1,14 +1,17 @@
 """Q3.1. Out-of-fold random forests, local effect curves and spline contrasts."""
 
+from concurrent.futures import ThreadPoolExecutor
+from functools import partial
+
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
-from scipy.stats import false_discovery_control
+from scipy.stats import false_discovery_control, t
 from sklearn.linear_model import LinearRegression
 from sklearn.pipeline import make_pipeline
 
 from digitization_ecoml.modeling import company_folds, preprocessor
-from .common import (HISTORY, KEY, complete, difference, learner_pipeline, linear_model,
+from .common import (HISTORY, KEY, SEED, complete, difference, learner_pipeline, linear_model,
                      metrics, ml_design, sample_info, wald)
 
 
@@ -18,10 +21,16 @@ OUTCOMES = {
     "y_technical_share": "技术人员占比",
     "y_production_share": "生产人员占比",
 }
+MEASURES = {"D": (10, "10 index points"), "D_text": (1, "1 mention per 10,000 Chinese characters"),
+            "x_tech_breadth": (1, "1 technology category"), "asset_pp": (10, "10 percentage points")}
+REGIONS = ("low", "middle", "high")
 
 
-def _sample(panel, outcome, relation):
+def _sample(panel, outcome, relation, treatment="D"):
     base = panel[KEY + ["D", outcome, *HISTORY]].copy()
+    if treatment != "D":
+        raw = panel.x_digital_asset_share * 100 if treatment == "asset_pp" else panel[treatment]
+        base["D"] = raw.where(base.D.notna())
     quality = {"y_bachelor_plus_share": "q_education", "y_technical_share": "q_occupation",
                "y_production_share": "q_occupation"}.get(outcome)
     if quality:
@@ -35,21 +44,40 @@ def _sample(panel, outcome, relation):
     return sample, controls
 
 
-def _spline(sample, outcome, controls):
+def _spline_basis(values, knots):
+    a, b = knots[-2:]
+    hinge = np.maximum(np.asarray(values)[:, None] - knots, 0) ** 3
+    return (hinge[:, :2] - hinge[:, [-2]] * (b - knots[:2]) / (b - a)
+            + hinge[:, [-1]] * (a - knots[:2]) / (b - a)) / (b - knots[0]) ** 2
+
+
+def _spline(sample, outcome, controls, effects, scale_x):
     knots = sample.D.quantile([.10, .35, .65, .90]).unique()
     if len(knots) < 4:
-        return {"status": "insufficient_distinct_knots"}
-    basis = []
-    for idx, knot in enumerate(knots[:-2], 1):
-        a, b = knots[-2:]
-        pos = lambda value: np.maximum(sample.D - value, 0) ** 3
-        sample[f"spline_{idx}"] = (pos(knot) - pos(a) * (b - knot) / (b - a)
-                                   + pos(b) * (a - knot) / (b - a)) / (b - knots[0]) ** 2
-        basis.append(f"spline_{idx}")
-    est, cov = linear_model(sample, outcome, ["D", *basis], controls)
+        return {"status": "insufficient_distinct_knots", **sample_info(sample)}, []
+    basis = ["spline_1", "spline_2"]
+    work = sample.assign(**dict(zip(basis, _spline_basis(sample.D, knots).T)))
+    est, cov = linear_model(work, outcome, ["D", *basis], controls, effects)
+    if any(row["status"] != "ok" for row in est):
+        return {"status": "nonidentified_basis", **sample_info(sample)}, []
     statistic, df, p = wald(est, cov, np.eye(3)[1:])
-    return dict(statistic=statistic, df=df, p_value=p, status="ok",
-                knots="|".join(f"{k:.6g}" for k in knots))
+    info = {key: est[0][key] for key in ("n_obs", "n_firms", "year_min", "year_max", "n_singleton", "sample_hash")}
+    edges = sample.D.quantile([.05, .35, .65, .95]).to_numpy()
+    basis_endpoints = np.column_stack([edges, _spline_basis(edges, knots)])
+    betas = np.array([row["estimate"] for row in est])
+    critical = t.ppf(.975, info["n_firms"] - 1)
+    slopes = []
+    for region, left, right, contrast in zip(REGIONS, edges, edges[1:], np.diff(basis_endpoints, axis=0)):
+        local = sample.loc[sample.D.between(left, right)]
+        if right > left:
+            vector = contrast / (right - left) * scale_x
+            estimate = vector @ betas
+            se = np.sqrt(max(0, vector @ cov @ vector))
+            slopes.append(dict(region=region, left=left, right=right, n_obs=len(local),
+                               n_firms=local.stock_code.nunique(), estimate=estimate,
+                               ci_low=estimate - critical * se, ci_high=estimate + critical * se))
+    return dict(info, statistic=statistic, df=df, p_value=p, status="ok",
+                knots="|".join(f"{k:.6g}" for k in knots)), slopes
 
 
 def _ale(model, x, test, edges, groups, fold):
@@ -68,6 +96,23 @@ def _center(edges, moments):
     mid = np.cumsum(delta) - delta / 2
     return pd.DataFrame(dict(left=edges[:-1], right=edges[1:], midpoint=(edges[:-1] + edges[1:]) / 2,
                              n_obs=count, ale=mid - np.average(mid, weights=count), delta=delta))
+
+
+def _cluster_draws(local, n_bins):
+    """Resample firms' complete vectors of held-out local predictions."""
+    cluster, firms = pd.factorize(local.cluster)
+    bins = local.bin.to_numpy()
+    counts = np.zeros((len(firms), n_bins))
+    sums = np.zeros_like(counts)
+    np.add.at(counts, (cluster, bins), 1)
+    np.add.at(sums, (cluster, bins), local.local_effect)
+    rng = np.random.default_rng(SEED)
+    weights = rng.multinomial(len(firms), np.full(len(firms), 1 / len(firms)), size=399)
+    bootstrap_counts = weights @ counts
+    delta = (weights @ sums) / bootstrap_counts
+    midpoint = np.cumsum(delta, axis=1) - delta / 2
+    center = (midpoint * bootstrap_counts).sum(axis=1) / bootstrap_counts.sum(axis=1)
+    return midpoint - center[:, None], delta
 
 
 def _estimate(panel, outcome, relation, config):
@@ -108,27 +153,62 @@ def _estimate(panel, outcome, relation, config):
         fold_curves.append(_center(edges, moments).assign(fold=fold))
     stability = pd.concat(fold_curves).groupby(level=0).ale.agg(["min", "max"])
     curve[["fold_min", "fold_max"]] = stability
-    spline = dict(info, **_spline(sample, outcome, controls))
-    return curve, diagnostics, spline
+    draws, delta_draws = _cluster_draws(curve_input, len(bins))
+    se = draws.std(axis=0, ddof=1)
+    deviations = (draws - curve.ale.to_numpy()) / np.where(se > 0, se, 1)
+    width = np.quantile(np.max(np.abs(deviations), axis=1), .95) * se
+    curve["ci_low"], curve["ci_high"] = curve.ale - width, curve.ale + width
+    slopes = []
+    for region, selection in zip(REGIONS, np.array_split(bins, 3)):
+        left, right = edges[selection[0]], edges[selection[-1] + 1]
+        scale = 10 / (right - left)
+        lo, hi = np.quantile(delta_draws[:, selection].sum(axis=1) * scale, [.025, .975])
+        local_region = curve_input.loc[curve_input.bin.isin(selection)]
+        slopes.append(dict(region=region, left=left, right=right, n_obs=len(local_region),
+                           n_firms=local_region.cluster.nunique(), estimate=curve.delta.iloc[selection].sum() * scale,
+                           ci_low=lo, ci_high=hi))
+    return curve, diagnostics, slopes
+
+
+def _outcome_results(task, *, panel, config):
+    outcome, relation = task
+    curve, diagnostics, ale_slopes = _estimate(panel, outcome, relation, config)
+    metadata = dict(question_id="Q3.1", outcome=outcome, relation=relation)
+    unit_y = "log points" if outcome == "E" else "percentage points"
+    spline = []
+    slopes = [dict(row, **metadata, measure="D", method="oof_rf_ale", treatment_unit=MEASURES["D"][1],
+                   outcome_unit=unit_y) for row in _scale_rows(ale_slopes, outcome)]
+    for measure, (scale_x, unit_x) in MEASURES.items():
+        sample, controls = _sample(panel, outcome, relation, measure)
+        for method, effects in [("year_spline", ("year",)), ("firm_year_spline", ("stock_code", "year"))]:
+            test, local_slopes = _spline(sample, outcome, controls, effects, scale_x)
+            model = dict(metadata, measure=measure, method=method, treatment_unit=unit_x, outcome_unit=unit_y)
+            spline.append(dict(test, **model))
+            slopes.extend(dict(row, **model) for row in _scale_rows(local_slopes, outcome))
+    return curve.assign(**metadata), [dict(item, **metadata) for item in diagnostics], spline, slopes
 
 
 def run(panel, config, tables, figures):
-    curves, oof, spline = [], [], []
-    for outcome in OUTCOMES:
-        for relation in ("level", "change"):
-            curve, diagnostics, test = _estimate(panel, outcome, relation, config)
-            metadata = dict(question_id="Q3.1", outcome=outcome, relation=relation)
-            curves.append(curve.assign(**metadata))
-            oof.extend(dict(item, **metadata) for item in diagnostics)
-            spline.append(dict(test, **metadata))
+    tasks = [(outcome, relation) for outcome in OUTCOMES for relation in ("level", "change")]
+    run_outcome = partial(_outcome_results, panel=panel, config=config)
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        results = list(pool.map(run_outcome, tasks))
+    curves, oof, spline, slopes = zip(*results)
     all_curves = pd.concat(curves, ignore_index=True)
     all_curves.to_csv(tables / "q3_1_ale.csv", index=False)
-    pd.DataFrame(oof).to_csv(tables / "q3_1_oof.csv", index=False)
-    tests = pd.DataFrame(spline)
-    valid = tests.p_value.notna()
-    tests.loc[valid, "q_value"] = false_discovery_control(tests.loc[valid, "p_value"].to_numpy())
+    pd.DataFrame([row for group in oof for row in group]).to_csv(tables / "q3_1_oof.csv", index=False)
+    tests = pd.DataFrame([row for group in spline for row in group])
+    tests["q_value"] = np.nan
+    for _, group in tests.loc[tests.p_value.notna()].groupby(tests.measure.eq("D")):
+        tests.loc[group.index, "q_value"] = false_discovery_control(group.p_value.to_numpy())
     tests.to_csv(tables / "q3_1_spline.csv", index=False)
+    pd.DataFrame([row for group in slopes for row in group]).to_csv(tables / "q3_1_slopes.csv", index=False)
     plot_curves(all_curves, figures)
+
+
+def _scale_rows(rows, outcome):
+    factor = 1 if outcome == "E" else 100
+    return [dict(row, **{c: row[c] * factor for c in ("estimate", "ci_low", "ci_high")}) for row in rows]
 
 
 def plot_curves(curves, figures):
@@ -138,19 +218,24 @@ def plot_curves(curves, figures):
             curve = curves.loc[curves.outcome.eq(outcome) & curves.relation.eq(relation)]
             ax = axes[row, col]
             scale = 100 if outcome != "E" else 1
-            ax.fill_between(curve.midpoint, curve.fold_min * scale, curve.fold_max * scale,
+            ax.fill_between(curve.midpoint, curve.ci_low * scale, curve.ci_high * scale,
                             color="#007F86", alpha=.17)
+            ax.plot(curve.midpoint, curve.fold_min * scale, ":", color="#536570", linewidth=.8)
+            ax.plot(curve.midpoint, curve.fold_max * scale, ":", color="#536570", linewidth=.8)
             ax.plot(curve.midpoint, curve.ale * scale, "o-", color="#007F86", markersize=3)
             ax.axhline(0, linewidth=.7, color="0.65")
-            ax.set_title(f"{label} ｜ {'财年水平' if col == 0 else '相邻财年变化'}", fontsize=10)
+            period = "财年水平" if col == 0 else "相邻财年变化"
+            ax.set_title(f"{label} ｜ {period}（图示 {curve.n_obs.sum():,} 条）", fontsize=10)
             ax.set_ylabel("中心化 ALE（百分点）" if scale == 100 else "中心化 ALE（对数点）")
             density = ax.twinx()
-            density.bar(curve.left, curve.n_obs, width=curve.right - curve.left, align="edge",
+            width = curve.right - curve.left
+            per_point = curve.n_obs / width
+            density.bar(curve.left, per_point, width=width, align="edge",
                         color="0.65", alpha=.16)
-            density.set_ylim(0, curve.n_obs.max() * 4)
+            density.set_ylim(0, per_point.max() * 4)
             density.set_yticks([])
-    for ax in axes[-1, :]:
-        ax.set_xlabel("数字关键词提及次数（每万字）")
-    fig.suptitle("数字化与就业的样本外累积局部效应（2015–2023）\n阴影为企业折间范围，灰柱为区间样本量")
+    axes[-1, 0].set_xlabel("综合数字化指数（点）")
+    axes[-1, 1].set_xlabel("综合数字化指数年度变化（点）")
+    fig.suptitle("综合数字化与就业的累积局部效应（A 股，2015–2023）\n阴影为企业重抽样 95% 同时带，虚线为留出折间范围，灰柱为每指数点样本密度")
     fig.savefig(figures / "q3_1_ale.png", dpi=160)
     plt.close(fig)

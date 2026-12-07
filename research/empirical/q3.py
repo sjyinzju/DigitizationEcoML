@@ -107,8 +107,12 @@ def technology(panel, config, tables, figures):
                                     treatment=f"{a} minus {b}", contrast=1.0, contrast_a=scales[a], contrast_b=scales[b]))
     pd.DataFrame(joint_support).to_csv(tables / "q3_2_joint_support.csv", index=False)
     # One predesignated relationship per focus technology on exact adjacent observations.
-    for treatment, outcome in [("x_ai", SHARES[1]), ("x_dta", SHARES[0]), ("x_im", SHARES[2])]:
-        data = difference(frame, outcome, treatment, LAG_CORE)
+    for treatment, outcome in [("x_ai", SHARES[1]), ("x_cloud", SHARES[1]),
+                               ("x_dta", SHARES[0]), ("x_im", SHARES[2])]:
+        print(f"Q3.2 exact annual differences: {treatment}, {outcome}", flush=True)
+        family = TECHNOLOGY if treatment in TECHNOLOGY else DIRECTIONS
+        peers = [name for name in family if name != treatment]
+        data = difference(frame, outcome, treatment, [*LAG_CORE, *peers])
         controls = [*LAG_CORE, *[f"prev_{x}" for x in LAG_CORE]]
         fd_controls = [f"delta_{x}" for x in LAG_NUM]
         # Match the linear control's industry and province transitions to the two-period nuisance sample.
@@ -121,27 +125,35 @@ def technology(panel, config, tables, figures):
         delta = delta.loc[:, delta.ne(0).any(axis=0)]
         data = pd.concat([data, delta], axis=1)
         data = complete(data, [outcome, treatment, *controls, *fd_controls])
+        peer_changes = [f"delta_{name}" for name in peers]
         fe = fit_linear(data, outcome, treatment, [*fd_controls, *delta], ("year",))
-        dml, diagnostics_rows = fit_dml(data, outcome, treatment, controls, "rf", config)
+        joint_fd = fit_linear(data, outcome, treatment, [*fd_controls, *delta, *peer_changes], ("year",))
+        dml, diagnostics_rows = fit_dml(data, outcome, treatment, [*controls, *peer_changes], "rf", config)
         source = "markers" if treatment in TECHNOLOGY else "text"
-        for result, spec in [(fe[0], "focus_fd"), (dml, "focus_fd_dml")]:
+        for result, spec in [(fe[0], "focus_fd"), (joint_fd[0], "focus_joint_fd"), (dml, "focus_joint_fd_dml")]:
+            contrast = 1.0 if source == "markers" or result["iqr"] == 0 else result["iqr"]
             rows.extend(result_rows([result], "Q3.2", spec, outcome, source=source, treatment=treatment,
-                                    contrast=1.0 if source == "markers" else result["iqr"]))
+                                    contrast=contrast))
         diagnostics.extend({"question_id": "Q3.2", "outcome": outcome, "treatment": treatment, **x}
                            for x in diagnostics_rows)
     estimates = adjust_fdr(pd.DataFrame(rows), ["source", "spec_id"])
     estimates["effect_scaled"] = 100 * estimates.estimate * estimates.contrast
     estimates["effect_ci_low"] = 100 * estimates.ci_low * estimates.contrast
     estimates["effect_ci_high"] = 100 * estimates.ci_high * estimates.contrast
+    estimates["x_unit"] = np.where(estimates.source.eq("markers"), "marker 0 to 1", "mentions per 10,000 characters")
+    estimates["y_unit"] = np.where(estimates.outcome.isin(SHARES), "percentage points", "log points x 100")
     estimates.to_csv(tables / "q3_2_estimates.csv", index=False)
     pd.DataFrame(support).to_csv(tables / "q3_2_support.csv", index=False)
     pd.DataFrame(diagnostics).to_csv(tables / "q3_2_oof.csv", index=False)
+    plot_technology(estimates, figures)
 
+
+def plot_technology(estimates, figures):
     fig, axes = plt.subplots(1, 2, figsize=(12.3, 4.8), layout="constrained")
     for ax, (source, treatments, title) in zip(axes, [
         ("markers", TECHNOLOGY, "技术标记从 0 到 1"), ("text", DIRECTIONS, "文本方向增加各自四分位距"),
     ]):
-        select = estimates.query("source == @source and spec_id == 'single_twfe' and outcome in @OUTCOMES")
+        select = estimates.query("source == @source and spec_id == 'joint_twfe' and outcome in @OUTCOMES")
         matrix = select.pivot(index="treatment", columns="outcome", values="effect_scaled").reindex(treatments)[OUTCOMES]
         q = select.pivot(index="treatment", columns="outcome", values="q_value").reindex(treatments)[OUTCOMES]
         threshold = np.nanmax(np.abs(matrix.to_numpy()))
@@ -151,11 +163,13 @@ def technology(panel, config, tables, figures):
             label = f"{value:.2f}{'·' if q.iat[i, j] < .05 else ''}" if np.isfinite(value) else "支持不足"
             ax.text(j, i, label, ha="center", va="center", fontsize=9,
                     color="white" if abs(value) > .65 * threshold else "#183244")
-        ax.set_xticks(range(len(OUTCOMES)), [LABELS[x] for x in OUTCOMES], rotation=24, ha="right")
+        sample_sizes = select.groupby("outcome").n_obs.first()
+        ax.set_xticks(range(len(OUTCOMES)), [f"{LABELS[x]}\n{sample_sizes[x]:,} 条" for x in OUTCOMES],
+                      rotation=24, ha="right")
         ax.set_yticks(range(len(treatments)), [LABELS[x] for x in treatments])
         ax.set_title(title)
         fig.colorbar(image, ax=ax, shrink=.65)
-    fig.suptitle("不同技术披露与就业结构的企业内关系")
+    fig.suptitle("不同技术披露与就业结构的企业内关系（控制同源其他类别）")
     fig.supxlabel("A股 2015–2023 财年  |  占比为百分点，就业对数乘100  |  · BH-FDR q < 0.05")
     save_plot(fig, figures / "q3_2_technology")
 
@@ -194,6 +208,8 @@ def heterogeneity(panel, tables, figures):
             names = (["manufacturing", "information", "other"] if group == "prior_industry" else
                      ["low", "middle", "high"])
             first, target = names[0], names[1] if group == "prior_industry" else names[2]
+            if group == "prior_size":
+                first, target = target, first
             for name in names:
                 subset = frame.loc[frame[group].eq(name)]
                 valid = trimmed.loc[trimmed[group].eq(name)]
@@ -220,6 +236,8 @@ def heterogeneity(panel, tables, figures):
             contrast = fit_linear(trimmed, change, "group_slope_diff", ["group_slope_sum", *other, *numeric, *main], TWFE)
             rows.extend(result_rows(contrast, "Q3.3", "group_contrast", outcome, moderator=group, group=f"{target} minus {first}"))
     estimates = adjust_fdr(pd.DataFrame(rows), ["spec_id"])
+    for item in ["estimate", "ci_low", "ci_high"]:
+        estimates[f"{item}_pp_per_10"] = 1000 * estimates[item]
     estimates.to_csv(tables / "q3_3_interactions.csv", index=False)
     pd.DataFrame(support).to_csv(tables / "q3_3_support.csv", index=False)
     pd.DataFrame(strata).to_csv(tables / "q3_3_support_by_year_industry.csv", index=False)
@@ -228,7 +246,7 @@ def heterogeneity(panel, tables, figures):
     for ax, outcome in zip(axes, SHARES):
         d = estimates.query("outcome == @outcome and spec_id == 'group_slope'")
         pos = np.arange(len(d))
-        ax.errorbar(100 * d.estimate, pos, xerr=100 * np.vstack([d.estimate - d.ci_low, d.ci_high - d.estimate]),
+        ax.errorbar(1000 * d.estimate, pos, xerr=1000 * np.vstack([d.estimate - d.ci_low, d.ci_high - d.estimate]),
                     fmt="o", color=TEAL, capsize=3)
         ax.set_yticks(pos, labels=[f"{GROUP_LABEL[g]} · {GROUP_LABEL[n]}" for g, n in zip(d.moderator, d.group)])
         ax.axvline(0, color="#536570", linewidth=.8)
@@ -237,7 +255,7 @@ def heterogeneity(panel, tables, figures):
         ax.grid(axis="x", alpha=.25)
     axes[0].invert_yaxis()
     fig.suptitle("数字化与就业结构变化的企业分组关系")
-    fig.supxlabel("年度变化 · 每万字增加 1 次 · 组间共同支持 · 企业和年度固定效应，企业聚类 95% 区间")
+    fig.supxlabel("当年综合指数 +10 点 · 组间共同支持 · 企业和年度固定效应，企业聚类 95% 区间")
     save_plot(fig, figures / "q3_3_heterogeneity_interactions")
 
 
@@ -251,6 +269,8 @@ def dynamics(panel, tables, figures):
         columns = [outcome, f"h1_{outcome}", f"h2_{outcome}"]
         core = ["D", *LAG_CORE]
         common = complete(frame, [*core, *columns])
+        text_original = complete(frame, ["D_text", *LAG_CORE, *columns])
+        measurement_common = complete(common, ["D_text"])
         cumulative = complete(frame, [*core, *columns, f"base_{outcome}"]) if outcome in OUTCOMES else None
         for h, target in enumerate(columns):
             largest = complete(frame, [*core, target])
@@ -280,10 +300,31 @@ def dynamics(panel, tables, figures):
                 change = common.assign(horizon_difference=common[target] - common[outcome])
                 estimate = fit_linear(change, "horizon_difference", "D", LAG_NUM, TWFE)
                 rows.extend(result_rows(estimate, "Q3.4", "slope_difference_vs_h0", outcome, sample="all_horizons", horizon=h))
+            if h == 2:
+                change = common.assign(horizon_difference=common[target] - common[columns[1]])
+                estimate = fit_linear(change, "horizon_difference", "D", LAG_NUM, TWFE)
+                rows.extend(result_rows(estimate, "Q3.4", "slope_difference_h2_vs_h1", outcome,
+                                        sample="all_horizons", horizon=h))
+            for measurement, treatment, data in (
+                ("text_original", "D_text", text_original), ("text_common", "D_text", measurement_common),
+                ("composite_common", "D", measurement_common),
+            ):
+                estimate = fit_linear(data, target, treatment, LAG_NUM, TWFE)
+                rows.extend(result_rows(estimate, "Q3.4", "measurement_comparison", outcome,
+                                        sample=measurement, horizon=h))
     lead = complete(frame, ["base_" + GROWTH, "D", *LAG_CORE])
     estimate = fit_linear(lead, "base_" + GROWTH, "D", LAG_NUM, TWFE)
     rows.extend(result_rows(estimate, "Q3.4", "current_d_vs_past_growth", GROWTH, sample="prior_growth", horizon=-1))
-    estimates = adjust_fdr(pd.DataFrame(rows), ["spec_id", "sample"])
+    estimates = pd.DataFrame(rows)
+    estimates["multiplicity_family"] = estimates.spec_id.mask(
+        estimates.spec_id.str.startswith("slope_difference"), "horizon_contrasts",
+    )
+    estimates = adjust_fdr(estimates, ["multiplicity_family", "sample"])
+    estimates["x_unit"] = np.where(estimates.term.eq("D_text"), "mentions per 10,000 characters", "composite points")
+    estimates["x_step"] = np.where(estimates.term.eq("D_text"), 1, 10)
+    estimates["y_unit"] = np.where(estimates.outcome.isin(SHARES), "percentage points", "log points x 100")
+    for item in ["estimate", "ci_low", "ci_high"]:
+        estimates[f"{item}_display"] = 100 * estimates.x_step * estimates[item]
     estimates.to_csv(tables / "q3_4_estimates.csv", index=False)
     pd.DataFrame(timing).to_csv(tables / "q3_4_disclosure.csv", index=False)
 
@@ -294,17 +335,19 @@ def dynamics(panel, tables, figures):
             ("cumulative_from_t_minus_1", "all_horizons_and_baseline", "自处理前一年的累计变化", ORANGE, .06),
         ]:
             subset = estimates.query("outcome == @outcome and spec_id == @spec and sample == @sample")
-            ax.errorbar(subset.horizon + offset, 100 * subset.estimate,
-                        yerr=100 * np.vstack([subset.estimate - subset.ci_low, subset.ci_high - subset.estimate]),
+            ax.errorbar(subset.horizon + offset, subset.estimate_display,
+                        yerr=np.vstack([subset.estimate_display - subset.ci_low_display,
+                                        subset.ci_high_display - subset.estimate_display]),
                         label=label, color=color, fmt="o-", capsize=3)
         ax.axhline(0, color="#536570", linewidth=.8)
         ax.grid(axis="y", alpha=.25)
-        ax.set_title(LABELS[outcome])
+        level_n = estimates.query("outcome == @outcome and spec_id == 'level' and sample == 'all_horizons'").n_obs.iloc[0]
+        ax.set_title(f"{LABELS[outcome]}（水平共同样本 {level_n:,} 条）")
         ax.set_ylabel("对数点×100" if outcome == "E" else "百分点")
         ax.set_xticks([0, 1, 2], ["同年", "一年后", "两年后"])
     axes[0, 0].legend(loc="best", fontsize=8)
     fig.suptitle("数字化与不同期限的就业关系")
-    fig.supxlabel("每万字增加 1 次 · 各期限使用共同样本 · 企业和年度固定效应，企业聚类 95% 区间")
+    fig.supxlabel("综合指数 +10 点 · 各期限使用共同样本 · 企业和年度固定效应，企业聚类 95% 区间")
     save_plot(fig, figures / "q3_4_horizons")
 
 
@@ -322,15 +365,16 @@ def mechanisms(panel, history, tables, figures):
     frame = align(panel, [*outcomes, "_annual_public"], -2, "out_")
     # Keep mechanism years in the formal panel and source version dates from the financial extract.
     dates = sorted({date for _, _, columns in CHANNELS.values() for date in columns})
-    mechanism = panel[KEY + [*CHANNELS, "q_financial"]].merge(history[KEY + dates], on=KEY, how="left",
+    capital_fields = ["z_capex", "z_total_assets"]
+    mechanism = panel[KEY + [*CHANNELS, *capital_fields, "q_financial"]].merge(history[KEY + dates], on=KEY, how="left",
                                                              validate="one_to_one")
-    mechanism.loc[mechanism.q_financial.eq("conflict"), list(CHANNELS)] = np.nan
+    mechanism.loc[mechanism.q_financial.eq("conflict"), [*CHANNELS, *capital_fields]] = np.nan
     for field, (_, _, columns) in CHANNELS.items():
         mechanism[f"date_{field}"] = mechanism[columns].max(axis=1).where(mechanism[columns].notna().all(axis=1))
-    frame = frame.merge(mechanism[KEY + list(CHANNELS) + [f"date_{x}" for x in CHANNELS]]
-                        .rename(columns={x: f"mid_{x}" for x in CHANNELS})
+    frame = frame.merge(mechanism[KEY + list(CHANNELS) + capital_fields + [f"date_{x}" for x in CHANNELS]]
+                        .rename(columns={x: f"mid_{x}" for x in [*CHANNELS, *capital_fields]})
                         .assign(year=lambda x: x.year - 1), on=KEY, how="left", validate="one_to_one")
-    rows, timing, coverage = [], [], []
+    rows, timing, coverage, overlap = [], [], [], []
     for field, (label, outcomes, _) in CHANNELS.items():
         middle = f"mid_{field}"
         for outcome in outcomes:
@@ -365,6 +409,25 @@ def mechanisms(panel, history, tables, figures):
             if field == "z_rd_investment_intensity":
                 peer = complete(data.loc[data.year.ge(2017)], ["mid_z_rd_intensity"])
                 samples.append(("rd_common_2017_onward", peer))
+            if field == "z_capex_ratio":
+                capital = complete(data, ["x_digital_no_asset", "mid_z_capex", "mid_z_total_assets"])
+                capital["capex_log_amount"] = np.log1p(capital.mid_z_capex)
+                for variable, treatment in [(middle, "D"), (middle, "x_digital_no_asset"),
+                                            ("capex_log_amount", "D"), ("capex_log_amount", "x_digital_no_asset")]:
+                    first = fit_linear(capital, variable, treatment, LAG_NUM, TWFE)
+                    second = fit_linear(capital, target, [treatment, variable], LAG_NUM, TWFE)
+                    iqr = capital[variable].quantile(.75) - capital[variable].quantile(.25)
+                    for path, estimate in zip(["a_D_to_M", "b_D_to_Y_given_M", "c_M_to_Y_given_D"], first + second):
+                        rows.extend(result_rows([estimate], "Q3.5", path, outcome, mechanism=field,
+                                                mechanism_label=label, sample="capital_common",
+                                                scale="log_amount" if variable == "capex_log_amount" else "raw",
+                                                measurement=treatment, mechanism_iqr=iqr))
+                for variable in [middle, "capex_log_amount", "mid_z_total_assets"]:
+                    values = capital[["x_asset_score", "x_intangible_assets", variable]].corr(method="spearman")
+                    overlap.append(dict(outcome=outcome, variable=variable, n_obs=len(capital),
+                                        n_firms=capital.stock_code.nunique(),
+                                        spearman_asset_score=values.iloc[0, 2],
+                                        spearman_intangible_assets=values.iloc[1, 2]))
             for sample, subset in samples:
                 rows.extend(result_rows(fit_linear(subset, target, "D", LAG_NUM, TWFE),
                                         "Q3.5", "baseline_D_to_Y", outcome, mechanism=field,
@@ -382,24 +445,52 @@ def mechanisms(panel, history, tables, figures):
                         rows.extend(result_rows([estimate], "Q3.5", path, outcome, mechanism=field,
                                                 mechanism_label=label, sample=sample, scale=scale, mechanism_iqr=iqr))
     estimates = adjust_fdr(pd.DataFrame(rows), ["spec_id", "sample", "scale"])
+    estimates["measurement"] = estimates.measurement.fillna("D")
+    channel_y = estimates.spec_id.eq("a_D_to_M")
+    channel_x = estimates.spec_id.eq("c_M_to_Y_given_D")
+    estimates["x_step"] = np.where(channel_x, estimates.mechanism_iqr.fillna(0), 10)
+    estimates["x_unit"] = np.select(
+        [channel_x & estimates.scale.eq("raw"), channel_x & estimates.scale.eq("log_amount"), channel_x],
+        ["channel ratio as a decimal", "log(1 + yuan)", "asinh(100 x ratio)"],
+        default="composite points",
+    )
+    estimates["y_unit"] = np.select(
+        [channel_y & estimates.scale.eq("raw"), channel_y & estimates.scale.eq("log_amount"), channel_y,
+         estimates.outcome.isin([*SHARES, "y_sales_share"])],
+        ["percentage points", "log(1 + yuan) x 100", "asinh(100 x ratio)", "percentage points"],
+        default="log points x 100",
+    )
+    display_scale = np.where(channel_y & estimates.scale.eq("asinh"), 1, 100)
+    for item in ["estimate", "ci_low", "ci_high"]:
+        estimates[f"{item}_display"] = display_scale * estimates.x_step * estimates[item]
     estimates.to_csv(tables / "q3_5_estimates.csv", index=False)
+    path_keys = ["outcome", "mechanism", "mechanism_label", "sample", "scale", "measurement",
+                 "n_obs", "n_firms", "sample_hash"]
+    path_values = ["x_step", "x_unit", "y_unit", "estimate_display", "ci_low_display", "ci_high_display", "q_value"]
+    first = estimates.loc[estimates.spec_id.eq("a_D_to_M"), path_keys + path_values]
+    second = estimates.loc[estimates.spec_id.eq("c_M_to_Y_given_D"), path_keys + path_values]
+    first.merge(second, on=path_keys, suffixes=("_D_to_channel", "_channel_to_Y"), validate="one_to_one").to_csv(
+        tables / "q3_5_paths.csv", index=False,
+    )
     pd.DataFrame(timing).to_csv(tables / "q3_5_disclosure.csv", index=False)
     pd.DataFrame(coverage).to_csv(tables / "q3_5_coverage.csv", index=False)
+    pd.DataFrame(overlap).to_csv(tables / "q3_5_capital_overlap.csv", index=False)
 
     fig, axes = plt.subplots(1, 2, figsize=(11.2, 5.6), sharey=True, layout="constrained")
     for ax, path, title in zip(axes, ["a_D_to_M", "c_M_to_Y_given_D"],
                                ["数字化与下一年机制指标", "机制指标与两年后的就业结果"]):
         d = estimates.query("spec_id == @path and sample == 'fiscal_main' and scale == 'raw'").copy()
-        scale = 1 / d.mechanism_iqr if path == "a_D_to_M" else 100 * d.mechanism_iqr
+        scale = 10 / d.mechanism_iqr if path == "a_D_to_M" else 100 * d.mechanism_iqr
         pos = np.arange(len(d))
         ax.errorbar(d.estimate * scale, pos, xerr=np.vstack([(d.estimate - d.ci_low) * scale,
                     (d.ci_high - d.estimate) * scale]), fmt="o", color=TEAL, capsize=3)
-        ax.set_yticks(pos, labels=[f"{m} · {LABELS[y]}" for m, y in zip(d.mechanism_label, d.outcome)])
+        ax.set_yticks(pos, labels=[f"{m} · {LABELS[y]}（{n:,} 条）" for m, y, n in
+                                  zip(d.mechanism_label, d.outcome, d.n_obs)])
         ax.axvline(0, color="#536570", linewidth=.8)
         ax.set_title(title)
         ax.grid(axis="x", alpha=.25)
     axes[0].invert_yaxis()
-    axes[0].set_xlabel("每万字 +1 次对应的机制指标四分位距倍数")
+    axes[0].set_xlabel("综合指数 +10 点对应的渠道指标四分位距倍数")
     axes[1].set_xlabel("机制指标 +1 四分位距 · 百分点或对数点×100")
     fig.suptitle("四条候选渠道的分阶段财年关系")
     fig.supxlabel("A股 2015–2023 财年  |  每行两段关系使用同一有效样本  |  企业聚类 95% 区间")
