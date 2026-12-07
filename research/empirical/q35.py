@@ -60,6 +60,7 @@ def _frame(panel, history):
         source[f"date_{channel}"] = source[dates].max(axis=1).where(source[dates].notna().all(axis=1))
 
     frame = align(panel, [*OUTCOMES, "D"], 1, "pre_")
+    frame = align(frame, ["E"], -1, "mid_")
     frame = align(frame, [*OUTCOMES, "_annual_public"], -2, "out_")
     frame = align(frame, ["E", "D"], 2, "earlier_")
     source_fields = list(CHANNELS)
@@ -300,32 +301,38 @@ def _placebo(data, series):
                 **{f"{x}_display": estimate[x] * 1000 for x in ["estimate", "ci_low", "ci_high"]})
 
 
-def _plot_path(row, indirect, figures):
+def _plot_path(row, path, *, indirect=None, adjusted=None):
     fig, ax = plt.subplots(figsize=(11, 4.7), layout="constrained")
     ax.set(xlim=(0, 1), ylim=(0, 1))
     ax.axis("off")
-    for x, title in [(0.13, "t 年\n数字化综合指数"), (0.5, "t+1 年\n资本支出金额"),
+    for x, title in [(0.13, "t 年\n数字化综合指数"), (0.5, f"t+1 年\n{row.channel_label}"),
                      (0.87, "t+2 年\n就业人数对数")]:
         ax.text(x, .61, title, ha="center", va="center", fontsize=12, color="#17515C",
                 bbox=dict(boxstyle="round,pad=.5", facecolor="#EAF3F1", edgecolor="#008188"))
     for left, right in [(.255, .388), (.61, .755)]:
         ax.annotate("", xy=(right, .61), xytext=(left, .61),
                     arrowprops=dict(arrowstyle="->", color="#008188", lw=1.5))
-    for x, kind, unit in [(.31, "first", "资本支出 ln(1+元)×100"), (.69, "second", "就业对数×100")]:
+    second = "second_positive_10pct_amount" if adjusted is not None else "second"
+    for x, kind, unit in [(.31, "first", f"{row.channel_label} ln(1+元)×100"), (.69, second, "就业对数×100")]:
         value = f"{row[f'{kind}_estimate']:+.2f} [{row[f'{kind}_ci_low']:+.2f}, {row[f'{kind}_ci_high']:+.2f}]"
         ax.text(x, .79, f"{value}\n{unit}", ha="center", va="center", fontsize=10)
-    ax.text(.5, .34, f"综合指数 +10 点  ·  第二段：资本支出提高一四分位距（{row.channel_iqr:.1f} 对数点×100）",
-            ha="center", fontsize=10)
+    step = ("1+职工现金支出额提高 10%" if adjusted is not None
+            else f"资本支出提高一四分位距（{row.channel_iqr:.1f} 对数点×100）")
+    ax.text(.5, .34, f"综合指数 +10 点  ·  第二段：{step}", ha="center", fontsize=10)
     ax.text(.5, .23,
             f"总体关系 {row.total_estimate:+.2f} [{row.total_ci_low:+.2f}, {row.total_ci_high:+.2f}] 就业对数×100",
             ha="center", fontsize=10)
-    if indirect.get("status") == "estimated_under_assumptions":
+    if indirect and indirect.get("status") == "estimated_under_assumptions":
         ax.text(.5, .13, f"40→50 支撑样本的模型间接量 {indirect['estimate']:+.2f} "
                 f"[{indirect['ci_low']:+.2f}, {indirect['ci_high']:+.2f}] 就业对数×100", ha="center", fontsize=9)
+    if adjusted is not None:
+        ax.text(.5, .13, "调整 t+1 年在岗人数后的第二段 "
+                f"{adjusted[f'{second}_estimate']:+.2f} [{adjusted[f'{second}_ci_low']:+.2f}, "
+                f"{adjusted[f'{second}_ci_high']:+.2f}] 就业对数×100", ha="center", fontsize=9)
     ax.text(.5, .04, f"主路径 {row.n_firms:,} 家企业、{row.n_obs:,} 条企业年度 · 企业聚类 95% 区间",
             ha="center", fontsize=9)
-    ax.set_title("数字化、资本支出金额与后续就业规模", fontsize=15)
-    save_plot(fig, figures / "q3_5_capital_path")
+    ax.set_title(f"数字化、{row.channel_label}与后续就业规模", fontsize=15)
+    save_plot(fig, path)
 
 
 def run(panel, history, tables, figures):
@@ -359,6 +366,14 @@ def run(panel, history, tables, figures):
                 proxies = [*channels, "z_growth"]
                 common, _ = _sample(frame, proxies, outcome)
                 rows.extend(_paths(common, group, proxies, outcome, "raw_revenue_growth"))
+            if group == "labor" and outcome == "E":
+                # Post-screen diagnostic: current staffing can drive both the wage
+                # bill and next-year employment. Both rows retain identical firms.
+                common = _within_sample(complete(data, ["mid_E"]))
+                controls = _controls(channels, outcome)
+                for spec, covariates in [("labor_t1_employment_common", controls),
+                                         ("labor_t1_employment_adjusted", [*controls, "mid_E"])]:
+                    rows.extend(_paths(common, group, ["labor_amount"], outcome, spec, controls=covariates))
 
     channels = GROUPS["capital"][1]
     supported, support = _support(main_capital)
@@ -379,7 +394,7 @@ def run(panel, history, tables, figures):
         "capital": "同样本比较金额、增速、强度；去掉数字资产、严格公告顺序、规模对照和事前趋势",
         "rd": "同样本比较投入金额、投入强度，加用利润表研发费用率",
         "sales": "同样本比较对数增速和原始同比",
-        "labor": "同样本比较现金金额和营收占比，分母不含员工数",
+        "labor": "同样本比较现金金额和营收占比；事后诊断调整渠道同年就业",
     })
     evidence["economic_interpretation"] = evidence.channel.map({
         "capex_amount": "购建固定、无形和其他长期资产的现金投入规模",
@@ -410,4 +425,8 @@ def run(panel, history, tables, figures):
     overlap = main_capital[["x_asset_score", "x_intangible_assets", "mid_capex_amount", "mid_z_capex_ratio",
                             "mid_capex_growth", "mid_asset_amount"]].corr(method="spearman")
     overlap.loc[["x_asset_score", "x_intangible_assets"], :].to_csv(tables / "q3_5_accounting_overlap.csv")
-    _plot_path(evidence.loc[capex & evidence.spec.eq("main_common_group")].iloc[0], indirect_row, figures)
+    _plot_path(evidence.loc[capex & evidence.spec.eq("main_common_group")].iloc[0],
+               figures / "q3_5_capital_path", indirect=indirect_row)
+    labor_common = evidence.loc[evidence.spec.eq("labor_t1_employment_common")].iloc[0]
+    labor_adjusted = evidence.loc[evidence.spec.eq("labor_t1_employment_adjusted")].iloc[0]
+    _plot_path(labor_common, figures / "q3_5_labor_path", adjusted=labor_adjusted)
