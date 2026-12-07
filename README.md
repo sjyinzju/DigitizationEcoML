@@ -24,6 +24,7 @@ python -B -m pytest -q -p no:cacheprovider
 | 本地文件或报告 | 内容 |
 | --- | --- |
 | `Data/final/firm_year_panel.parquet` | 2015–2023 年企业年度面板，110 个字段 |
+| `Data/final/digital_composite.parquet` | 当前研究的三维原值、维度分、综合分、相邻年度滞后与差分 |
 | `Data/processed/digital.parquet` | 三套数字化口径的并集，含行业排名与辅助历史 |
 | `Data/processed/employment.parquet` | 就业人数、份额和质量状态，含辅助历史 |
 | `Data/processed/controls.parquet` | 年度上市资格、财务、第一大股东及所选报表的公告日期 |
@@ -33,7 +34,7 @@ python -B -m pytest -q -p no:cacheprovider
 | [Data/reports/field_statistics.csv](Data/reports/field_statistics.csv) | 字段分布与缺失统计 |
 | [Data/reports/merge_report.md](Data/reports/merge_report.md) | 合并顺序、上市资格和数据源匹配统计 |
 | [Data/reports/backfill_report.md](Data/reports/backfill_report.md) | 单股补采、异常值处理、覆盖率和共同样本前后比较 |
-| [Data/reports/modeling_readiness.md](Data/reports/modeling_readiness.md) | 研究任务样本量、行业和规模缺失分布及预处理验收 |
+| [Data/reports/modeling_readiness.md](Data/reports/modeling_readiness.md) | 冻结面板的原始口径覆盖和预处理验收 |
 
 ## 建模入口
 

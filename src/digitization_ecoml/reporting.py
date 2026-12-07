@@ -243,7 +243,7 @@ def write_reports(data, panel, fields, sources, processing, audit, measurement, 
         "## 数字化、就业与财务质量",
         f"技术源全部 {audit['DigiTech']['全源可比较行']:,} 条可比较记录的 DigiTech 均等价于六项中任一采用。"
         f"有效文本全集中 {zero_texts:,} 条正式期记录四项词频为零。四维比例已经按照年报中文字符数计算，"
-        "综合指数沿用未缩尾原值和供应方逐年赋权。零词频记录的文本强度为零、分布多样性为空。",
+        "赵宸宇文本熵值指数沿用未缩尾原值和供应方逐年赋权。零词频记录的文本强度为零、分布多样性为空。",
         metrics_table({k: v for k, v in audit["年报文本"].items() if "词频" in k or "过短" in k}),
         metrics_table({k: v for k, v in audit["数字无形资产"].items() if "金额" in k or "比例" in k or "重算" in k}),
         "就业源的空白分类保留缺失。兼容的分类人数用员工总数重算份额。其他类冲突且细分项有依据时保留细分，"
@@ -446,4 +446,4 @@ def write_improvement(report, panel, sources, processing, audit, checks, coverag
         "按行业、规模和年份核对实证使用样本，尤其关注数字资产、研发披露和生产岗位缺失的分布。",
         "样本定义、估计器选项和折规则见 [modeling.yaml](../config/modeling.yaml)。逐年及逐研究任务的变化见 [coverage.csv](coverage.csv)。",
     ]
-    (report / "modeling_readiness.md").write_text("# 建模准备与验收\n\n" + "\n\n".join(readiness) + "\n", encoding="utf-8")
+    (report / "modeling_readiness.md").write_text("# 冻结面板预处理验收\n\n" + "\n\n".join(readiness) + "\n", encoding="utf-8")
