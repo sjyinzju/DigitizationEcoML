@@ -99,6 +99,12 @@ python -X utf8 -B -m research.empirical.run_empirical
 从仓库根目录运行。Q3.3 的诚实森林和 Q3.5 的渠道预测使用 R `grf`。如 `Rscript` 未加入 PATH，可用 `DIGITIZATION_RSCRIPT` 指向可执行文件。复用 Windows 上另装的 R 库须设置 `R_LIBS_USER`，中文目录可使用 `LC_ALL='Chinese (Simplified)_China.utf8'`。
 
 ```powershell
+python -X utf8 -B -m research.empirical.run_empirical --part q33_profiles --part q35_discovery --part q35_mediation
+```
+
+该命令重算第四轮企业画像、候选机制筛选和非线性中介估计。中介入口使用候选机制筛选生成的训练排序。[第四轮运行清单](results/empirical/q3_fourth_manifest.json) 记录冻结数据、代码版本和验证口径。
+
+```powershell
 python -X utf8 -B -m research.empirical.run_empirical --part q33 --part q34 --part q35
 python -X utf8 -B -m research.empirical.run_empirical --part q3_baseline
 ```
