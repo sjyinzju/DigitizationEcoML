@@ -59,8 +59,10 @@ def founding_years():
             .drop_duplicates().drop_duplicates("stock_code", keep=False))
 
 
-def prepare(panel):
-    frame = panel.merge(founding_years(), on="stock_code", how="left", validate="many_to_one")
+def prepare(panel, *, founding=None):
+    if founding is None:
+        founding = founding_years()
+    frame = panel.merge(founding, on="stock_code", how="left", validate="many_to_one")
     founded = frame.setup_date.where(frame.setup_date.le(pd.to_datetime(frame.list_date)))
     valid_skill = frame.y_bachelor_plus_share.where(frame.q_education.ne("conflict"))
     frame = frame.assign(size=frame.z_size, capital=frame.z_capital_intensity,

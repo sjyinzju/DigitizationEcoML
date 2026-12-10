@@ -56,25 +56,42 @@ def _train(sample, outcome, controls, *, treatment="D", test=None, seed=SEED, re
     return test, evaluation, calibration
 
 
+def _score_influence(data):
+    values = data.score.to_numpy()
+    mean = values.mean()
+    contribution = pd.Series((values - mean) / len(values), index=data.stock_code).groupby(level=0).sum()
+    return mean, contribution
+
+
+def _score_interval(data, estimate, influence):
+    firms = len(influence)
+    se = np.linalg.norm(influence) * np.sqrt(firms / (firms - 1))
+    crit = t.ppf(.975, firms - 1)
+    p_value = 2 * t.sf(abs(estimate) / se, firms - 1) if se else float(estimate == 0)
+    return dict(sample_info(data), estimate=estimate, se=se,
+                ci_low=estimate - crit * se, ci_high=estimate + crit * se, p_value=p_value)
+
+
+def score_mean(data):
+    return _score_interval(data, *_score_influence(data))
+
+
+def score_comparison(reference, target, *, sample=None):
+    """Clustered means and paired difference, including overlapping selections."""
+    low, low_influence = _score_influence(reference)
+    high, high_influence = _score_influence(target)
+    if sample is None:
+        sample = pd.concat([reference, target]).drop_duplicates(["stock_code", "year"])
+    return (_score_interval(reference, low, low_influence),
+            _score_interval(target, high, high_influence),
+            _score_interval(sample, high - low, high_influence.subtract(low_influence, fill_value=0)))
+
+
 def _score_contrast(sample, low, high):
     """Mean orthogonal scores and their difference, clustered on firm."""
-    rows, contributions = [], []
-    for group in (low, high):
-        data = sample.loc[sample.group.eq(group)]
-        values = data.score.to_numpy()
-        mean = values.mean()
-        contribution = pd.Series((values - mean) / len(values), index=data.stock_code).groupby(level=0).sum()
-        contributions.append(contribution)
-        rows.append((group, mean, contribution, data))
-    rows.append((f"{high}-{low}", rows[1][1] - rows[0][1],
-                 contributions[1].subtract(contributions[0], fill_value=0), sample))
-    for group, estimate, influence, data in rows:
-        g = len(influence)
-        se = np.linalg.norm(influence) * np.sqrt(g / (g - 1))
-        crit = t.ppf(.975, g - 1)
-        yield dict(sample_info(data), group=group, estimate=estimate, se=se,
-                   ci_low=estimate - crit * se, ci_high=estimate + crit * se,
-                   p_value=2 * t.sf(abs(estimate) / se, g - 1))
+    rows = score_comparison(sample.loc[sample.group.eq(low)], sample.loc[sample.group.eq(high)], sample=sample)
+    for group, row in zip((low, high, f"{high}-{low}"), rows):
+        yield dict(row, group=group)
 
 
 def run(panel, tables, figures):

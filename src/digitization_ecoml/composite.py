@@ -24,20 +24,27 @@ def valid_dimensions(panel):
     })
 
 
-def add_composite(panel):
-    """Score on the complete formal panel, before any outcome or control filters."""
+def dimension_scores(panel, reference):
+    """Map valid dimensions to a common complete-case reference by midrank."""
     valid = valid_dimensions(panel)
-    eligible = panel.year.between(2015, 2023)
-    complete = valid.all(axis=1) & eligible
+    complete = reference.loc[valid_dimensions(reference).all(axis=1)]
     scores = pd.DataFrame(np.nan, index=panel.index, columns=DIMENSIONS.values())
     for raw, score in DIMENSIONS.items():
-        reference = np.sort(panel.loc[complete, raw].to_numpy(dtype=float))
-        if reference.size:
-            observed = valid[raw] & eligible
+        ranked = np.sort(complete[raw].to_numpy(dtype=float))
+        if ranked.size:
+            observed = valid[raw]
             values = panel.loc[observed, raw].to_numpy(dtype=float)
-            left = np.searchsorted(reference, values, side="left")
-            right = np.searchsorted(reference, values, side="right")
-            scores.loc[observed, score] = (left + .5 * (right - left)) * 100 / reference.size
+            left = np.searchsorted(ranked, values, side="left")
+            right = np.searchsorted(ranked, values, side="right")
+            scores.loc[observed, score] = (left + .5 * (right - left)) * 100 / ranked.size
+    return scores
+
+
+def add_composite(panel):
+    """Score on the complete formal panel, before any outcome or control filters."""
+    eligible = panel.year.between(2015, 2023)
+    scores = dimension_scores(panel, panel.loc[eligible]).where(eligible, axis=0)
+    complete = scores.notna().all(axis=1)
     frame = panel.join(scores).assign(**{COMPOSITE: scores.mean(axis=1, skipna=False)})
     for omitted, field in OMISSIONS.items():
         frame[field] = scores.drop(columns=omitted).mean(axis=1, skipna=False).where(complete)

@@ -64,6 +64,10 @@ def relevant_quality(outcome, measure):
     return result
 
 
+def annual_cutoff(year, month_day="1231"):
+    return pd.to_datetime(year.astype(str) + month_day, format="%Y%m%d")
+
+
 def build_design(panel, history, config, *, outcome, measure, relation, purpose, estimator,
                  include_core=True, extra_controls=(), omit_controls=(), filters=None):
     valid_y = {name for names in config["outcomes"].values() for name in names}
@@ -142,10 +146,10 @@ def build_design(panel, history, config, *, outcome, measure, relation, purpose,
         frame = sample[features].copy()
     accepted = pd.Series(True, index=sample.index)
     if date_required:
-        cutoff = pd.to_datetime(sample.year.astype(str) + "1231", format="%Y%m%d")
+        cutoff = annual_cutoff(sample.year)
         accepted &= joined._annual_public.le(cutoff)
     if announcements:
-        cutoff = pd.to_datetime(sample.year.astype(str) + "1231", format="%Y%m%d")
+        cutoff = annual_cutoff(sample.year)
         for field, column in announcements.items():
             frame[field] = frame[field].where(joined[column].le(cutoff))
     if quality_required:

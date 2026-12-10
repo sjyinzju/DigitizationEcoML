@@ -5,8 +5,8 @@ from hashlib import blake2b
 import numpy as np
 import pandas as pd
 from scipy.stats import chi2, t
-from sklearn.ensemble import RandomForestRegressor
-from sklearn.linear_model import Lasso
+from sklearn.ensemble import RandomForestClassifier, RandomForestRegressor
+from sklearn.linear_model import Lasso, LogisticRegression
 from sklearn.metrics import mean_absolute_error, r2_score, root_mean_squared_error
 from sklearn.model_selection import GridSearchCV, GroupKFold
 from sklearn.pipeline import make_pipeline
@@ -74,6 +74,15 @@ def sample_info(df):
     return dict(n_obs=len(df), n_firms=len(counts), year_min=df.year.min(), year_max=df.year.max(),
                 n_singleton=int(counts.eq(1).sum()),
                 sample_hash=fingerprint(df[KEY].sort_values(KEY)))
+
+
+def firm_resamples(firms, draws, seed=SEED):
+    """Yield row multiplicities for whole-firm bootstrap draws."""
+    codes, unique = pd.factorize(firms, sort=True)
+    rng = np.random.default_rng(seed)
+    probabilities = np.full(len(unique), 1 / len(unique))
+    for counts in rng.multinomial(len(unique), probabilities, size=draws):
+        yield counts[codes]
 
 
 def absorb(values, codes):
@@ -192,16 +201,18 @@ def ml_design(df, controls):
     return x
 
 
-def learner_pipeline(x, config, learner, *, treatment=None):
+def learner_pipeline(x, config, learner, *, treatment=None, classification=False, profile=None):
     if learner in {"rf", "random_forest"}:
-        graph = preprocessor(x, config, "random_forest", treatment=treatment)
         # A fixed, bounded forest serves all outcomes and avoids outcome-driven tuning.
-        model = RandomForestRegressor(n_estimators=120, min_samples_leaf=30, max_features=.7,
-                                      max_depth=13, max_samples=.8, random_state=SEED, n_jobs=2)
-        return make_pipeline(graph, model)
-    # Standardization is estimated inside both the outer and inner training sets.
-    graph = preprocessor(x, config, "dml", treatment=treatment)
-    return make_pipeline(graph, Lasso(max_iter=2_000, tol=.001))
+        estimator = RandomForestClassifier if classification else RandomForestRegressor
+        model = estimator(n_estimators=120, min_samples_leaf=30, max_features=.7,
+                          max_depth=13, max_samples=.8, random_state=SEED, n_jobs=2)
+        profile = profile or "random_forest"
+    else:
+        model = (LogisticRegression(solver="liblinear", l1_ratio=1., max_iter=2_000, random_state=SEED)
+                 if classification else Lasso(max_iter=2_000, tol=.001))
+        profile = profile or "dml"
+    return make_pipeline(preprocessor(x, config, profile, treatment=treatment), model)
 
 
 def metrics(y, prediction):

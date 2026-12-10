@@ -32,8 +32,8 @@ INDUSTRY = {**SECTORS, **q33.DETAIL_INDUSTRIES}
 EXTRAS = ["prior_labor", "prior_rd", "prior_skill", "prior_founding"]
 
 
-def prepare_profiles(panel):
-    data = q33.prepare(panel)
+def prepare_profiles(panel, *, founding=None):
+    data = q33.prepare(panel, founding=founding)
     data["revenue_100m"] = data.z_operating_revenue.where(data.z_operating_revenue.gt(0)) / 1e8
     data = align(data, ["revenue_100m", "x_text_score", "x_tech_score", "x_asset_score"], 1, "prior_")
     data["prior_revenue"] = data.pop("prior_revenue_100m")

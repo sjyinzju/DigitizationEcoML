@@ -119,3 +119,11 @@ validation_split:
   retrospective_group_folds: 5
   forward_min_train_years: 3
   forward_gap_years: 0
+
+q4_forecast:
+  month_day: '0630'
+  first_target_year: 2015
+  last_target_year: 2023
+  logistic_c: 0.1
+  lasso_alpha_sd: 0.008
+  bootstrap_draws: 399
