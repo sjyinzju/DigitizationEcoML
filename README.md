@@ -38,7 +38,7 @@ python -B -m pytest -q -p no:cacheprovider
 
 ## 建模入口
 
-[研究设计](research_design.md) 规定三个核心问题、12 个子问题、变量和估计规范。正式研究以该设计和实际有效样本为准。
+[研究设计](research_design.md) 规定四个核心问题、十五个子问题、变量和估计规范。就业响应画像、年中预测和服务资源配置的任务见 [Q4 补充研究设计](research_design_q4.md)。
 
 样本、变量选择、时期和模型预处理由 [modeling.yaml](Data/config/modeling.yaml) 管理。构造输入后以实际训练样本拟合变换，验证和测试沿用同一组参数。
 
@@ -88,7 +88,7 @@ python -X utf8 -B research/descriptive/run_descriptive.py
 
 ## 正式实证研究
 
-[研究报告和 12 问证据索引](results/empirical/report.md) 汇总主要结果。[实施规格](research/empirical/specifications.md) 对应估计、时间偏移、样本与输出。[汇总表](results/empirical/tables) 和 [图表](results/empirical/figures) 均由正式面板生成。
+[研究报告和十五题证据索引](results/empirical/report.md) 汇总主要结果。[实施规格](research/empirical/specifications.md) 对应估计、时间偏移、样本与输出。[汇总表](results/empirical/tables) 和 [图表](results/empirical/figures) 由冻结面板和已处理历史表生成。
 
 ```powershell
 python -m pip install -e ".[empirical]"
@@ -110,6 +110,14 @@ python -X utf8 -B -m research.empirical.run_empirical --part q3_baseline
 ```
 
 第一条重算三题的深化结果，可以单独传入任一部分。Q3.3 的企业年龄读取 `Data/config/sources.yaml` 指定的冻结 QuantData 快照中的公司成立日期和北交所代码映射。第二条复跑三个问题的原交互、森林、期限和渠道规格，原表名与图名保持一致。`--part q1`、`--part q2`、`--part q3`、`--part nonlinearity` 和 `--part forest` 延续原入口。实证入口从完整面板重建固定参考分布，再筛选各问题样本。[深化运行清单](results/empirical/q3_deep_manifest.json) 与[基准运行清单](results/empirical/run_manifest.json) 记录样本、代码、种子及依赖版本。
+
+### Q4 经济决策与应用
+
+```powershell
+python -X utf8 -B -m research.empirical.run_empirical --part q41 --part q42 --part q43
+```
+
+三个入口可独立运行。`q41` 应用或生成响应森林的本地结果，`q42` 训练年中预测并保存测试预测，`q43` 读取两项前置结果并计算服务策略。`Data/auxiliary/q4/` 保存企业级结果。[Q4 研究报告及六项措施](results/empirical/q4_report.md) · [运行清单](results/empirical/q4_manifest.json)
 
 ## 年度口径与质量状态
 

@@ -1,0 +1,178 @@
+{
+  "code_commit": "53a4a6d67748050b02a13c20fc73b6d93b73aa64",
+  "design": "research_design_q4.md",
+  "previous_manifest": "results/empirical/q3_fourth_manifest.json",
+  "command": "python -X utf8 -B -m research.empirical.run_empirical --part q41 --part q42 --part q43",
+  "parts": [
+    "q41",
+    "q42",
+    "q43"
+  ],
+  "panel": {
+    "path": "Data/final/firm_year_panel.parquet",
+    "rows": 35513,
+    "firms": 5444,
+    "columns": 110,
+    "years": [
+      2015,
+      2023
+    ]
+  },
+  "processed_inputs": [
+    "Data/processed/controls.parquet",
+    "Data/processed/employment.parquet",
+    "Data/processed/digital.parquet"
+  ],
+  "quant_dataset_version_for_panel": "8feecdc6667931b25edecdfecd32402c7ab0329305285d0ec541393176e43e8a",
+  "python": "3.11.9",
+  "python_packages": {
+    "numpy": "1.26.4",
+    "pandas": "2.3.3",
+    "pyarrow": "13.0.0",
+    "scikit-learn": "1.8.0",
+    "scipy": "1.17.1",
+    "matplotlib": "3.10.8"
+  },
+  "response_forest": {
+    "firm_holdout_fraction": 0.4,
+    "seed": 73,
+    "minimum_firms": 50,
+    "thresholds": [
+      {
+        "outcome": "y_employees_log_growth",
+        "median_per_10": 1.3059944920556,
+        "direction": 1,
+        "founding_source": "snapshot_unavailable"
+      },
+      {
+        "outcome": "y_production_share",
+        "median_per_10": 0.2140980577056,
+        "direction": -1,
+        "founding_source": "snapshot_unavailable"
+      }
+    ],
+    "overlap": "intersection of held-out group P05–P95 predicted treatment, train OOB variance P01"
+  },
+  "forecast": {
+    "month_day": "0630",
+    "first_target_year": 2015,
+    "last_target_year": 2023,
+    "logistic_c": 0.1,
+    "lasso_alpha_sd": 0.008,
+    "bootstrap_draws": 399,
+    "seed": 42,
+    "training_target_through": 2020,
+    "validation_year": 2021,
+    "test_years": [
+      2022,
+      2023
+    ],
+    "frozen_on": "2022-06-30",
+    "digital_reference_rows_by_fit_date": {
+      "2021-06-30": 15590,
+      "2022-06-30": 18998
+    },
+    "primary_metrics": [
+      "average_precision",
+      "RMSE"
+    ],
+    "other_metrics": [
+      "ROC-AUC",
+      "Brier",
+      "calibration",
+      "MAE",
+      "R2",
+      "R2 vs zero change"
+    ],
+    "selected_models": [
+      {
+        "task": "total_risk",
+        "learner": "rf",
+        "block": "M3"
+      },
+      {
+        "task": "production_risk",
+        "learner": "rf",
+        "block": "M2"
+      },
+      {
+        "task": "total_loss",
+        "learner": "rf",
+        "block": "M2"
+      },
+      {
+        "task": "production_loss",
+        "learner": "rf",
+        "block": "M0"
+      },
+      {
+        "task": "production_share",
+        "learner": "rf",
+        "block": "M2"
+      },
+      {
+        "task": "bachelor_change",
+        "learner": "rf",
+        "block": "M1"
+      },
+      {
+        "task": "technical_change",
+        "learner": "rf",
+        "block": "M2"
+      },
+      {
+        "task": "sales_change",
+        "learner": "rf",
+        "block": "M2"
+      }
+    ]
+  },
+  "allocation": {
+    "quotas": [
+      0.05,
+      0.1,
+      0.2,
+      0.3,
+      0.5
+    ],
+    "primary_quota": 0.2,
+    "count_rounding": "floor",
+    "ties": "stock_code ascending",
+    "resampling_unit": "firm",
+    "risk_metrics": [
+      "risk_coverage",
+      "loss_coverage",
+      "precision",
+      "risk_covered",
+      "loss_covered"
+    ]
+  },
+  "local_outputs": [
+    "Data/auxiliary/q4/q41_forest_holdout.parquet",
+    "Data/auxiliary/q4/q41_forest_oob.parquet",
+    "Data/auxiliary/q4/q42_test_predictions.parquet"
+  ],
+  "public_outputs": [
+    "results/empirical/figures/q4_1_profiles.png",
+    "results/empirical/figures/q4_2_calibration.png",
+    "results/empirical/figures/q4_2_forecast.png",
+    "results/empirical/figures/q4_2_increment.png",
+    "results/empirical/figures/q4_3_response_ranking.png",
+    "results/empirical/figures/q4_3_risk_coverage.png",
+    "results/empirical/tables/q4_1_profiles.csv",
+    "results/empirical/tables/q4_1_response.csv",
+    "results/empirical/tables/q4_1_support.csv",
+    "results/empirical/tables/q4_1_thresholds.csv",
+    "results/empirical/tables/q4_2_calibration.csv",
+    "results/empirical/tables/q4_2_increment.csv",
+    "results/empirical/tables/q4_2_metrics.csv",
+    "results/empirical/tables/q4_2_reference.csv",
+    "results/empirical/tables/q4_2_samples.csv",
+    "results/empirical/tables/q4_2_selected.csv",
+    "results/empirical/tables/q4_3_response_annual_lists.csv",
+    "results/empirical/tables/q4_3_response_ranking.csv",
+    "results/empirical/tables/q4_3_response_support.csv",
+    "results/empirical/tables/q4_3_risk_coverage.csv",
+    "results/empirical/tables/q4_3_risk_differences.csv"
+  ]
+}
