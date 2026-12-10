@@ -213,7 +213,9 @@ def incremental(sample, y, predictions, task_id, classification, split, draws):
 
 def calibration(sample, y, prediction, task):
     frame = sample[KEY].assign(observed=y, probability=prediction)
-    frame["probability_bin"] = pd.cut(frame.probability, bins=np.linspace(0, 1, 11), include_lowest=True)
+    edges = [*np.linspace(0, .8, 9), 1.]
+    labels = [f"{left:.0%}–{right:.0%}" for left, right in zip(edges, edges[1:])]
+    frame["probability_bin"] = pd.cut(frame.probability, bins=edges, labels=labels, include_lowest=True)
     return (frame.groupby("probability_bin", observed=True).agg(
         n_obs=("observed", "size"), n_firms=("stock_code", "nunique"),
         observed_rate=("observed", "mean"), mean_probability=("probability", "mean"))
@@ -262,7 +264,8 @@ def plot(metrics_table, increment, calibrations, figures):
         ax.imshow(matrix, cmap="RdBu", vmin=-limit, vmax=limit, aspect="auto")
         for row, values in enumerate(matrix.to_numpy()):
             for col, value in enumerate(values):
-                ax.text(col, row, f"{value:+.1f}%", ha="center", va="center",
+                caption = f"{value:+.2f}%" if round(value, 2) else "0.00%"
+                ax.text(col, row, caption, ha="center", va="center",
                         color="white" if abs(value) > .60 * limit else "#182735")
         ax.set_xticks(range(len(matrix.columns)), matrix.columns)
         ax.set_yticks(range(len(TASKS)), [task.label for task in TASKS.values()])

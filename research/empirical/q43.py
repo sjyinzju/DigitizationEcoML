@@ -212,8 +212,9 @@ def plot_risk(coverage, figures):
             ax.axvline(20, color=".85", lw=.8)
             ax.set_title(f"{label} · {title}")
             ax.set_xticks([5, 10, 20, 30, 50])
+            if row == 1:
+                ax.set_xlabel("每年服务企业比例（%）")
             ax.grid(alpha=.17)
-    fig.supxlabel("每年服务企业比例（%）")
     fig.supylabel("实际覆盖（%）")
     handles, labels = axes[0, 0].get_legend_handles_labels()
     fig.legend(handles, labels, loc="outside lower center", ncols=6, frameon=False, fontsize=9)
